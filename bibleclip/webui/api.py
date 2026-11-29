@@ -17,7 +17,7 @@ import json
 import threading
 
 from bibleclip.webui.routes import (
-    BibleRoutes, HighlightRoutes, NoteRoutes, SlideRoutes, SystemRoutes,
+    BibleRoutes, HighlightRoutes, JournalRoutes, NoteRoutes, SlideRoutes, SystemRoutes,
 )
 # Lexicon-markup helpers live in their own module to avoid a circular import
 # (the route mixins need them too). Re-exported here for backwards compatibility
@@ -33,10 +33,10 @@ except Exception:  # pragma: no cover - clipboard backend optional at import
     pyperclip = None
 
 
-class Api(SystemRoutes, BibleRoutes, NoteRoutes, HighlightRoutes, SlideRoutes):
+class Api(SystemRoutes, BibleRoutes, NoteRoutes, HighlightRoutes, SlideRoutes, JournalRoutes):
     """Thin, JSON-friendly facade over Library for the web front-end.
 
-    Composed from the route mixins (system/bible/notes/highlights/slides); the methods below are
+    Composed from the route mixins (system/bible/notes/highlights/slides/journal); the methods below are
     the shared core every mixin relies on."""
 
     def __init__(self, library):

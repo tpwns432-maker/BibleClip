@@ -45,6 +45,7 @@ BibleClip Project/
 │  ├─ morph.py                     # Kiwi 형태소 토큰화(frozen 빌드 비활성)
 │  ├─ i18n.py                      # 백엔드측 i18n (web/locales/*.json 공유)
 │  ├─ notes.py                     # 묵상 노트(절-단위 저장, user_notes.json)
+│  ├─ journal.py                   # 성경일기(날짜별 .md 파일, 문서\BibleClip 일기)
 │  ├─ highlights.py                # 형광펜(절 내부 문자구간·역본별, user_highlights.json)
 │  ├─ text_utils.py                # 한글조합/clean_text/despace/trigrams
 │  ├─ theme.py                     # LIGHT/DARK/CTK 색상 팔레트
@@ -80,6 +81,7 @@ BibleClip Project/
 │  │  └─ routes/                   #   JS-호출 가능 브리지 메서드(HTTP 아님)
 │  │     ├─ bible.py               #     성경 탐색/검색/렉시콘 (BibleRoutes)
 │  │     ├─ notes.py               #     묵상 노트 CRUD (NoteRoutes)
+│  │     ├─ journal.py             #     성경일기 (JournalRoutes, 데스크톱 전용)
 │  │     ├─ highlights.py          #     형광펜 CRUD (HighlightRoutes)
 │  │     ├─ slides.py              #     자막(PPT) 슬라이드·장 탐색·겉모습 (SlideRoutes)
 │  │     └─ system.py              #     부트/설정/업뎃/폰트/출력포맷 (SystemRoutes)
@@ -235,6 +237,8 @@ BibleClip Project/
 | `korean.py` | 순수파이썬 한국어 정규화 | `_PARTICLES`/`_STOPWORDS`; `strip_particle(token)`/`tokenize(text)` |
 | `i18n.py` | 백엔드 i18n(웹로케일 공유) | `DEFAULT_LANG='ko'`; `_table(lang)`/`t(key, lang, **fmt)`/`resolve_ui_lang(settings=None)` |
 | `notes.py` | 묵상 노트(절-단위) | `NOTES_FILE="user_notes.json"`; **class `Notes`**: `get/set/delete(book,chapter,verse)`, `all()`, `for_chapter(book,chapter)` |
+| `journal.py` | 성경일기 | **class `Journal(folder)`**: `get(date)`→{date,text,exists}(utf-8-sig, CRLF→
+) · `set(date,text)`(임시 파일→`os.replace`, 빈 글=파일 삭제) · `dates()`(최신 먼저). `DATE_RE` 로 `YYYY-MM-DD` 만 — 경로 탈출 불가. `default_dir(lang)` = `documents_dir()`(Windows `SHGetFolderPathW` CSIDL_PERSONAL — OneDrive 로 옮긴 문서 포함) + 'BibleClip 일기' / 'BibleClip Journal' |
 | `highlights.py` | 형광펜(절 내부 문자구간, v1.1.12) | `HIGHLIGHTS_FILE="user_highlights.json"`, `COLORS=('y','g','b','p')`, `MAX_RANGES=64`, `_norm(ranges)`(정렬·비겹침·색검증·캡); **class `Highlights`**: `get/set_verse/clear_verse(book,chapter,verse,version)`, `for_chapter(book,chapter,version)`, `all()`. 키=`book:chapter:verse:version`(version에 `:` 있어도 `split(':',3)`로 안전). 값=`[{s,e,t,c,ts}]` — s/e=**그 역본 원문**의 문자 오프셋, t=검증용 조각 |
 | `cart.py` | 설교 장바구니 영속성(FEAT-08, v1.1.4) | `CART_FILE="sermon_cart.json"`; `_sanitize(items)`; **class `Cart`**: `all()`, `replace(items)`(write-through). localStorage가 랜덤 포트로 휘발하던 문제를 백엔드 파일로 대체 |
 | `text_utils.py` | 한글조합/정제/검색 | `convert_qwerty_to_hangul(text)`/`assemble_hangul(jamo)`/`clean_text(text)`/`despace(s)`/`trigrams(s)` |
@@ -401,6 +405,7 @@ BibleClip Project/
 ### cards.js (~1765줄) — ★ CardManager (자유배치 카드 워크스페이스, IIFE)
 - **부드러운 스크롤**(cards.js): `smoothScrollBy(el, dy)`(목표를 쌓고 매 프레임 남은 거리의 26% — WebView2 기본은 컷; 밖에서 scrollTop 이 바뀌면 접음, scroll 이벤트가 나므로 연결 원어·영어공부도 따라옴) · `scrollActive(kind, dir)`(public — 활성 카드 본문, ↑↓=줄높이×2.5, PageUp/Down=높이×0.875; search-notes.js keydown 이 입력 칸·`.menu`·대화창·`.tour-back` 없을 때 호출) · `wireSmoothWheel`(카드 안 가장 가까운 스크롤 상자, deltaMode 0 이면서 |dy|<50 인 터치패드·Ctrl+휠은 기본 그대로).
 - **카드 타입**: `"bible"`/`"interlinear"`/`"lexicon"`/**`"study"`**(영어공부 — **단독 또는 연결**: 자기 `card.book`·`card.chapter`·`card.tip`(낱말 미리보기, 기본 꺼짐 — 헤더 `study-tip` 단추) + `card.link`(헤더 `study-link` pill: null=단독 · `bible-N`=연결. `studyLinkOf(card)` 는 원어 카드의 `linkedBible` 과 달리 첫 본문으로 대체하지 않음. 연결 중이면 `loadStudyCard` 가 본문 카드의 책·장을 복사, `reloadDependents`·`linkedInterlinScrollers`(스크롤 같은 절) 에 포함, 책·장 메뉴·‹ ›(`cardChapStep`)·F2(`goToRef` → 연결 본문, 잠금 무시)는 본문 카드를 움직임. 연결한 본문 카드를 닫으면 단독으로 남음)(책·장 pill·‹ › 는 성경 카드 handleAction/cardChapStep 을 같이 씀) + `card.en`·`card.ko`(끊는 단위 선택은 없앰 — 늘 의미 덩어리), 헤더 pill `study-en`/`study-ko`, `loadStudyCard`/`updateStudyHeader` → `api.get_study`, `renderStudyInto`(바깥 스코프): 덩어리 `.pk[data-i]`(짝 hover) 안에 낱말 `.sw[data-code][data-v]` — 누르면 `handleCodeClick`(study 분기: 자기 책·장, 사전 카드 전부/없으면 생성) → 원어 사전, 올리면 `scheduleTip` 미리보기. **단축키**: 선택된 카드(`activeStudyCard()` = activeId 가 study)면 ←/→ `chapStepActive`·F2 `goToRef`→`goToStudy`(그 카드로 장 이동 + 절 스크롤·표시, `jumpContext` 도 그 카드)·F11 `presentToggle`(그 카드 전체화면, 읽던 절 `card.fsVerse` 를 들고 날 때 복원 — OS 창 커짐이 늦어 0/150/400/800ms 재정렬). 추가 버튼 `#add-study`('＋ 영어공부'), 폰/안드로이드에선 숨김·restore 에서 버림. public `cardFor`=cardById). 영어 낱말은 `.sw[data-en]`(번호 없어도 누름) → `handleCodeClick` → `showStrong(code, …, en)` → `fillLexCard`: 사전 카드 맨 위에 `enkoHTML`(① 성경 속 번역 ② 일반 뜻 + kengdic 출처, `state.enko` = get_initial.enko) 다음 원어 사전. `loadLexiconCard` 도 `fillLexCard` 로(언어 바꿔도 영한 뜻풀이 유지) (※ v1.1.0에서 `"notes"` 카드 타입 **폐기** → 슬라이딩 레일 패널로 전환, search-notes.js로 이동)
+- **`"journal"` 카드(성경일기, `web/js/journal.js` = `Journal` IIFE, cards.js 뒤 로드)**: 데스크톱 전용(`Journal.available()` = 브리지 있음 && platform 이 web/android 아님 — `#add-journal` 숨김·restore 에서 버림·절 메뉴 항목 없음). **하나만**(addCard 가 있으면 앞으로). 저장 필드 `capture`(받아 적기, 기본 켬)뿐 — 날짜는 저장 안 함(열면 오늘). cards.js 훅: `headerHTML`→`Journal.header`, `loadCard`→`Journal.load`, `handleAction` 의 `journal-*` → `Journal.action`(prev/next/date 메뉴=`list_journal_dates`/capture/folder 메뉴), `removeCard`→`Journal.forget`(저장 후 놓음), public `cards()`·`saveLayout`. 본문 = `textarea.journal-text` + 구석 `.journal-status`(…/저장됨/저장 실패). 입력 800ms 뒤 · blur · 날짜 이동 · 닫기 · `beforeunload`/`visibilitychange` 에 `set_journal`. 창 `focus` 때 쓰는 중이 아니면 다시 읽음(메모장·옵시디언에서 고친 것 반영). 구절 넣기: Ctrl+Enter(고른 글 또는 커서 줄 → `journal_ref_text` = `lib.build_output`, 클립보드 안 건드림) · 절 메뉴 '일기에 넣기'(`Journal.insertVerses` → `journal_verses_text`, 카드가 보여 주는 역본, 카드 없으면 염) · `window.bibleclip.onReference` → `Journal.receiveReference`(capture 켠 카드에, `r.text`). `insertAtCaret` 은 빈 줄 하나로 문단을 뗀다(포커스 없으면 끝에). 백엔드 `routes/journal.py`(`JournalRoutes`: get/set_journal · list_journal_dates · open/choose_journal_folder(`FOLDER_DIALOG`) · journal_ref_text · journal_verses_text), 설정 `journal_dir`(DEFAULT_SETTINGS — 처음 쓸 때 기본 폴더를 적어 둠, 언어 바꿔도 안 갈라짐). 웹판 WebApi.ALLOWED·안드로이드 Bridge 에는 없음. `tests/test_journal.py`
 - **모듈 상태**: `cards[]`, `activeId`, `fsCardId`(F11 전체화면), `zTop`, `cascadeN`, `interacting`, `progScroll`(싱크가드)
 - **FEAT-04 대조(parallel) 필드**: `card.parallel`(bool), `card.parallelVersion`(str) — 카드별 대조 토글, 역본 쌍 고정
 - CRUD: `init(layout)`/`addCard(type)`/`addCardWithLink(type, linkId)`/`removeCard(id)`/`mountCard`/`unmountCard`/`renderAll()`/`serialize()`/`restore(layout)`
