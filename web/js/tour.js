@@ -344,7 +344,7 @@ window.Tour = (() => {
   const WHATSNEW = {
     "1.2.6": [
       {
-        part: "new",
+        part: "new", needs: "memo",
         title: "새 기능: 메모장 📝",
         body: "<b>말씀을 읽으며 떠오른 생각을 옆에 바로 적어 두세요.</b><br>" +
               "메모마다 문서 폴더에 파일로 저장되어 다른 프로그램에서도 열 수 있어요.<br>" +
@@ -355,7 +355,7 @@ window.Tour = (() => {
                 "Press <b>[Next]</b> and we'll open a Notes card." },
       },
       {
-        part: "new", target: '.mcard[data-type="memo"] .card-body', side: "left", prepare: openMemoCard, interact: true,
+        part: "new", needs: "memo", target: '.mcard[data-type="memo"] .card-body', side: "left", prepare: openMemoCard, interact: true,
         title: "메모하고, 구절 넣기",
         body: "<b>첫 줄이 제목</b>(파일 이름)이 되고, 쓰는 대로 저장됩니다. 머리말의 이름을 누르면 메모 목록, <b>＋</b>는 새 메모.<br>" +
               "구절은 <code>요 3:16</code>처럼 적고 <b>Ctrl+Enter</b> → 본문으로 바뀝니다. 본문 절 <b>우클릭 → 메모에 넣기</b>도 돼요.<br>" +
@@ -368,6 +368,7 @@ window.Tour = (() => {
       {
         part: "new",
         title: "그리고 두 가지 더",
+        alone: { title: "새 기능 두 가지", en: "Two new things" },   // 메모 단계가 빠졌을 때(웹 · 안드로이드)
         body: "<b>영어공부가 본문을 따라와요.</b> 영어공부 카드 머리말 맨 앞 <b>[단독 / bible-1]</b>에서 연결을 고르면 본문을 넘길 때 함께 넘어가고 같은 절에 맞춰집니다.<br>" +
               "<b>스크롤이 부드러워졌어요.</b> 선택한 카드에서 <b>↑ ↓ · PageUp / PageDown</b>, 마우스 휠이 미끄러지듯 움직입니다. 다 보셨습니다! 🎉",
         en: { title: "And two more",
@@ -750,9 +751,16 @@ window.Tour = (() => {
     }
   }
   const hasWhatsNew = (v) => !!WHATSNEW[v || state.appVersion];
+  // needs: 그 기능이 없는 곳(메모 = 웹 · 안드로이드)에선 단계를 건너뛰고, 남은 단계의 제목은 alone 으로.
+  const featureOk = { memo: () => !!(window.BC && BC.Memo && BC.Memo.available()) };
   function startWhatsNew(v) {
-    const list = WHATSNEW[v || state.appVersion];
-    if (list) start(list);
+    const all = WHATSNEW[v || state.appVersion];
+    if (!all) return;
+    const list = all.filter((s) => !s.needs || featureOk[s.needs]());
+    if (!list.length) return;
+    start(list.length === all.length ? all : list.map((s) => s.alone
+      ? Object.assign({}, s, { title: s.alone.title, en: s.en && Object.assign({}, s.en, { title: s.alone.en }) })
+      : s));
   }
 
   // 첫 실행이면 자동 시작. 업데이트 안내 창(patch notes)이 떠 있으면 닫힐 때까지 기다린다.
