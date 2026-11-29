@@ -338,7 +338,43 @@ window.Tour = (() => {
     // CardManager 는 cards.js 의 최상위 const(window 속성이 아님) — typeof 로 확인한다.
     if (!document.querySelector('.mcard[data-type="study"]') && typeof CardManager !== "undefined") CardManager.addCard("study");
   };
+  const openMemoCard = () => {
+    if (!document.querySelector('.mcard[data-type="memo"]') && typeof CardManager !== "undefined") CardManager.addCard("memo");
+  };
   const WHATSNEW = {
+    "1.2.6": [
+      {
+        part: "new",
+        title: "새 기능: 메모장 📝",
+        body: "<b>말씀을 읽으며 떠오른 생각을 옆에 바로 적어 두세요.</b><br>" +
+              "메모마다 문서 폴더에 파일로 저장되어 다른 프로그램에서도 열 수 있어요.<br>" +
+              "<b>[다음]</b>을 누르면 메모 카드를 열어 보여 드려요.",
+        en: { title: "New: Notes 📝",
+          body: "<b>Jot down what comes to mind as you read, right beside the text.</b><br>" +
+                "Each note is saved as a file in your Documents, so other apps can open it too.<br>" +
+                "Press <b>[Next]</b> and we'll open a Notes card." },
+      },
+      {
+        part: "new", target: '.mcard[data-type="memo"] .card-body', side: "left", prepare: openMemoCard, interact: true,
+        title: "메모하고, 구절 넣기",
+        body: "<b>첫 줄이 제목</b>(파일 이름)이 되고, 쓰는 대로 저장됩니다. 머리말의 이름을 누르면 메모 목록, <b>＋</b>는 새 메모.<br>" +
+              "구절은 <code>요 3:16</code>처럼 적고 <b>Ctrl+Enter</b> → 본문으로 바뀝니다. 본문 절 <b>우클릭 → 메모에 넣기</b>도 돼요.<br>" +
+              "<b>받아 적기</b>를 켜 두면 모니터링으로 찾은 구절이 메모에도 들어갑니다.",
+        en: { title: "Take notes, add passages",
+          body: "The <b>first line is the title</b> (file name) and it saves as you type. Click the name for the list, <b>＋</b> for a new note.<br>" +
+                "Type <code>John 3:16</code> and press <b>Ctrl+Enter</b> to turn it into the passage, or <b>right-click a verse → Add to notes</b>.<br>" +
+                "With <b>Capture</b> on, passages found by monitoring land in the note too." },
+      },
+      {
+        part: "new",
+        title: "그리고 두 가지 더",
+        body: "<b>영어공부가 본문을 따라와요.</b> 영어공부 카드 머리말 맨 앞 <b>[단독 / bible-1]</b>에서 연결을 고르면 본문을 넘길 때 함께 넘어가고 같은 절에 맞춰집니다.<br>" +
+              "<b>스크롤이 부드러워졌어요.</b> 선택한 카드에서 <b>↑ ↓ · PageUp / PageDown</b>, 마우스 휠이 미끄러지듯 움직입니다. 다 보셨습니다! 🎉",
+        en: { title: "And two more",
+          body: "<b>English Study can follow the text.</b> Pick a link in <b>[Standalone / bible-1]</b> at the front of its header and it turns pages with the bible card, aligned to the same verse.<br>" +
+                "<b>Smoother scrolling.</b> On the selected card, <b>↑ ↓ · PageUp / PageDown</b> and the mouse wheel glide. That's it! 🎉" },
+      },
+    ],
     "1.2.5": [
       {
         part: "new",
