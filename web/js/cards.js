@@ -70,6 +70,9 @@
           o.link = c.link || null;
           o.en = c.en || null; o.ko = c.ko || null;
           o.tip = !!c.tip;
+        } else if (c.type === "memo") {
+          o.file = c.file || null;           // 메모: 열어 둔 메모 파일 이름(새 메모면 null)
+          o.capture = c.capture !== false;   // 모니터링 받아 적기
         } else {
           o.link = c.link || null;
           if (c.type === "interlinear" && typeof c.source === "string") o.source = c.source;
@@ -145,6 +148,11 @@
             tip: raw.tip === true,          // 낱말 미리보기 — 기본 꺼짐
             x: raw.x, y: raw.y, w: raw.w, h: raw.h, z: raw.z,
           });
+        } else if (!IS_ANDROID && raw.type === "memo" && Memo.available()
+                   && !out.some((c) => c.type === "memo")) {
+          out.push({ rawId: raw.id, id: "", type: "memo", capture: raw.capture !== false,
+            file: typeof raw.file === "string" && raw.file ? raw.file : null,
+            x: raw.x, y: raw.y, w: raw.w, h: raw.h, z: raw.z });
         } else if (!IS_ANDROID && (raw.type === "interlinear" || raw.type === "lexicon")) {
           out.push({
             rawId: raw.id, id: "", type: raw.type,
@@ -187,7 +195,7 @@
         Object.assign(bottom, { x: 0, y: split, w: 100, h: 100 - split });
       }
       // Assign clean ids in order and build an old→new id map.
-      const counters = { bible: 0, interlinear: 0, lexicon: 0, study: 0 };
+      const counters = { bible: 0, interlinear: 0, lexicon: 0, study: 0, memo: 0 };
       const idMap = {};
       out.forEach((c) => {
         c.id = `${ID_PREFIX[c.type]}-${++counters[c.type]}`;
@@ -197,7 +205,7 @@
       out.forEach((c) => {
         if (c.type === "study") {
           c.link = (c.link && idMap[c.link]) || null;   // 연결한 본문 카드가 없어졌으면 단독
-        } else if (c.type !== "bible") {
+        } else if (c.type !== "bible" && c.type !== "memo") {
           c.link = (c.link && idMap[c.link]) || firstB;
         }
         delete c.rawId;
@@ -303,6 +311,7 @@
     }
 
     function headerHTML(card) {
+      if (card.type === "memo") return Memo.header(card);
       const grip = `<span class="card-grip" data-tip="드래그하여 이동" data-i18n-tip="card.tip.move">⠿</span>`;
       if (card.type === "bible") {
         // v1.1.6: 카드별 대조(parallel) pill 제거 — 보기 방식은 전역 설정(view_mode:
@@ -430,6 +439,7 @@
       if (card.type === "bible") return loadBibleCard(card);
       if (card.type === "interlinear") return loadInterlinearCard(card);
       if (card.type === "study") return loadStudyCard(card);
+      if (card.type === "memo") return Memo.load(card);
       return loadLexiconCard(card);
     }
 
@@ -915,6 +925,11 @@
         toast(I18N.t("card.toast.freeOnePlace"));
         return;
       }
+      // 메모 카드는 하나만 — 이미 있으면 그 카드를 앞으로.
+      if (type === "memo") {
+        const j = cards.find((c) => c.type === "memo");
+        if (j) { bringToFront(j); setActive(j); return; }
+      }
       if (type === "bible" && bibleCards().length >= MAX_BIBLE) {
         toast(I18N.t("card.toast.maxBible", { max: MAX_BIBLE }));
         return;
@@ -951,6 +966,8 @@
         const base = firstBible();
         card = { id, type: "study", book: base ? base.book : state.lastBook,
           chapter: base ? base.chapter : state.lastChapter, tip: false, ...geom };
+      } else if (type === "memo") {
+        card = { id, type: "memo", file: null, capture: true, ...geom };
       } else {
         card = { id, type, link: (firstBible() && firstBible().id) || null, ...geom };
       }
@@ -963,6 +980,7 @@
       const i = cards.findIndex((c) => c.id === id);
       if (i < 0) return;
       const wasBible = cards[i].type === "bible";
+      if (cards[i].type === "memo") Memo.forget(id);   // 쓰던 글을 저장하고 놓는다
       cards.splice(i, 1);
       unmountCard(id);   // BUG-03: detach only this card (others untouched)
       if (IS_ANDROID && cards.length === 1) {
@@ -1189,6 +1207,7 @@
 
     async function handleAction(card, act, actEl) {
       if (!card) return;
+      if (act.startsWith("memo-")) return Memo.action(card, act, actEl);
       // 연결한 영어공부 카드의 책 · 장 메뉴는 본문 카드를 움직인다(영어공부 카드는 따라온다).
       if (card.type === "study" && studyLinkOf(card) && (act === "book" || act === "chapter")) card = studyLinkOf(card);
       const navVer = state.viewer[0] || state.primary;
@@ -2269,7 +2288,8 @@
              primaryBible, bibleCards, lexiconCards, bodyEl, linkedBibleFor,
              chapStepPrimary, chapStepActive, activeStudyCard, reloadAllBible, relabel, scrollActive,
              presentToggle, ensureInterlinearFor, decorateNotesFor: decorateNotes,
-             snapshotAnchors, realignAnchors, jumpContext };
+             snapshotAnchors, realignAnchors, jumpContext,
+             cards: () => cards.slice(), saveLayout };
   })();
 
   // ---- Scripture / interlinear / lexicon rendering (into a card body) ----

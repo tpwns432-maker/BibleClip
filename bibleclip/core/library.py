@@ -80,6 +80,7 @@ class Library:
         # 저장할 때 dark_mode 도 바탕에 맞춰 같이 쓴다(이전 버전으로 돌아가도 밝음/어두움 유지).
         'theme': '',                      # light|dark|paper|sage|navy|black|custom
         'custom_theme': None,             # {'base','bg','text','accent'} "직접 만들기"
+        'memo_dir': '',                   # 메모 폴더(''=문서\BibleClip 메모 — 처음 쓸 때 정해 적어 둠)
         'geometry': '1100x780',
         'last_book_num': None,            # remember last viewed book/chapter
         'last_chapter': None,

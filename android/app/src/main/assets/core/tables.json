@@ -1265,6 +1265,7 @@
   "dark_mode": false,
   "theme": "",
   "custom_theme": null,
+  "memo_dir": "",
   "geometry": "1100x780",
   "last_book_num": null,
   "last_chapter": null,

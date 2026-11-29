@@ -23,6 +23,7 @@
       `<div class="ctx-item" data-a="copy">${I18N.t("ctx.copyVerse")}</div>` +
       `<div class="ctx-item" data-a="note">${has ? I18N.t("ctx.noteEdit") : I18N.t("ctx.noteNew")}</div>` +
       `<div class="ctx-item" data-a="cart">${I18N.t("cart.add")}</div>` +
+      (Memo.available() ? `<div class="ctx-item" data-a="memo">${I18N.t("ctx.toMemo")}</div>` : "") +
       `<div class="ctx-item" data-a="orig">${I18N.t("ctx.lookupOriginal")}</div>`;
     // F11: 전체화면 요소 밖의 DOM 은 아예 렌더되지 않으므로 body 에 붙이면 발표 중
     // 우클릭 메뉴가 보이지 않는다(openQuickSearch 와 같은 처리). `.ctx-menu` 는
@@ -40,6 +41,7 @@
       if (a === "copy") copyVersesFromCard(card, [verse]);
       else if (a === "note") openNoteEditor(card, verse);
       else if (a === "cart") addVerseToCart(card, verse);
+      else if (a === "memo") Memo.insertVerses(card, [verse]);
       else if (a === "orig") openOriginalFor(card, verse);
     });
     verseMenuEl = m;
@@ -750,6 +752,7 @@
         toast(I18N.t("toast.convertedCopied", { ref: `${r.short_name} ${r.chapter}:${vlist(r.verses)}` }));
         showView("viewer"); // a caught reference always returns to the bible view
         CardManager.goToRef(r.book_num, r.chapter, r.verses);
+        Memo.receiveReference(r);   // 메모 '받아 적기'가 켜져 있으면 그 본문을 메모에도
         // 첫 실행 안내(tour.js)의 '직접 복사해 보기' 단계가 인식 성공을 알 수 있게 알린다.
         document.dispatchEvent(new CustomEvent("bc:reference", { detail: r }));
       },
@@ -2318,10 +2321,12 @@
     wireChipDrag();
 
     // ＋ 본문 / ＋ 원어 / ＋ 사전 — new cards appear at the workspace center, on top.
-    [["add-bible", "bible"], ["add-inter", "interlinear"], ["add-lex", "lexicon"], ["add-study", "study"]].forEach(([id, type]) => {
+    [["add-bible", "bible"], ["add-inter", "interlinear"], ["add-lex", "lexicon"], ["add-study", "study"], ["add-memo", "memo"]].forEach(([id, type]) => {
       const btn = $(id);
       if (btn) btn.addEventListener("click", () => CardManager.addCard(type));
     });
+    // 메모는 데스크톱에만(파일을 쓰는 백엔드가 있는 곳).
+    if ($("add-memo")) $("add-memo").hidden = !Memo.available();
 
     // v1.1.5: 사전 언어 toolbar 토글 제거 — 사전 언어는 프로그램 언어 추종 + 사전 카드
     // 헤더 pill / 사전 창 드롭다운에서 표면별 전환(CardManager 가 처리).
