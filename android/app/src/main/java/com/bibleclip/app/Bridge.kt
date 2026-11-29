@@ -2,6 +2,7 @@ package com.bibleclip.app
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
@@ -124,6 +125,29 @@ class Bridge(
         "clear_verse_highlights" -> { app.highlights.clearVerse(int(a, 0), int(a, 1), int(a, 2), a.optString(3)); ok(true) }
         "get_all_highlights" -> app.highlights.all()
         "add_bible_files" -> addBibleFiles()
+        // 메모장 (routes/memo.py 와 같은 이름 · 모양). 폴더 열기 · 바꾸기는 폰에 없다(앱 안 저장).
+        "get_memo" -> memoCall { app.memos.get(a.optString(0)).let { e ->
+            ok(true).put("name", e.name).put("text", e.text).put("exists", e.exists).put("dir", "") } }
+        "save_memo" -> memoCall { ok(true).put("name", app.memos.save(if (a.isNull(0)) null else a.optString(0).ifEmpty { null }, a.optString(1, "")) ?: JSONObject.NULL) }
+        "delete_memo" -> memoCall { ok(app.memos.delete(a.optString(0))) }
+        "list_memos" -> JSONArray(app.memos.list().map { JSONObject().put("name", it.name).put("mtime", it.mtime) })
+        "memo_ref_text" -> (lib.buildOutput(a.optString(0)) as? Output.Reference)?.let { r ->
+            ok(true).put("text", r.text).put("short_name", r.shortName).put("book_num", r.bookNum)
+                .put("chapter", r.chapter).put("verses", JSONArray(r.verses))
+        } ?: ok(false)
+        "memo_verses_text" -> {
+            val verses = a.optJSONArray(2)?.let { v -> List(v.length()) { v.optInt(it) } }.orEmpty()
+            val order = a.optJSONArray(3)?.let { names(it).filter { n -> n in lib.dbs } }?.ifEmpty { null }
+            val (text, _) = lib.formatReference(a.optInt(0), a.optInt(1), verses, order)
+            ok(text.isNotEmpty()).put("text", text)
+        }
+        "share_text" -> a.optString(0).let { t ->
+            if (t.isBlank()) ok(false) else {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t)
+                app.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ok(true)
+            }
+        }
         "voice_input" -> voiceInput(a.optString(0, "ko-KR"), a.optString(1, ""))
         "refresh_databases" -> JSONObject().put("added", JSONArray(app.scanBibles())).put("versions", versions())
         "note_position" -> {
@@ -243,6 +267,11 @@ class Bridge(
         heard.await()   // the bridge worker waits while the dialog is up, like the file picker
         return result?.let { JSONArray(it) } ?: ok(false).put("error", "unavailable")
     }
+
+    /** 잘못된 메모 이름 · 디스크 오류는 {ok:false, error} 로(예외로 브리지를 실패시키지 않는다). */
+    private inline fun memoCall(f: () -> JSONObject): JSONObject =
+        try { f() } catch (e: IllegalArgumentException) { ok(false).put("error", e.message) }
+        catch (e: java.io.IOException) { ok(false).put("error", e.message) }
 
     private fun displayName(u: Uri): String =
         app.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->

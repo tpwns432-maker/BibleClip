@@ -1,7 +1,8 @@
 // BibleClip web frontend — 메모 카드(메모마다 .md 파일 하나, 이름 = 첫 줄).
 // Shares global scope with core.js / cards.js / search-notes.js (loaded after cards.js).
 // 저장은 백엔드(bibleclip/memo.py · routes/memo.py): 문서\BibleClip 메모\<제목>.md.
-// 데스크톱 전용 — 웹판 · 안드로이드에는 백엔드가 없어 '＋ 메모' 를 숨긴다.
+// 데스크톱 · 안드로이드(Bridge.kt — 앱 안 filesDir/memos, 폴더 메뉴 · 받아 적기 없음, 대신 공유).
+// 웹판에는 백엔드가 없어 '＋ 메모' 를 숨긴다.
 
 "use strict";
 
@@ -10,10 +11,22 @@
     const st = new Map();          // cardId → {dirty, timer, loaded, chain, dir}
     const FOLDER = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 
+    const COPY = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+    const SHARE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+
+    // 웹판도 휴대폰 화면에선 platform 을 "android" 로 단다 — 진짜 폰 앱(BibleClipNative)만 메모가 있다.
     const available = () => {
       const pf = window.pywebview && window.pywebview.platform;
-      return hasBridge() && pf !== "web" && pf !== "android";
+      if (!hasBridge() || pf === "web") return false;
+      return pf !== "android" || !!window.BibleClipNative;
     };
+
+    // 고른 글 '전체'가 구절 하나인가(문장 속 구절은 아님) — 복사하면 본문으로 바꿀지 정한다.
+    // 요 3:16 · 요3:16-18 · 요한복음 3장 16절 · 시편 23편 · 1 John 4:8 · John 3:16,18
+    // 한글 책 이름은 띄어 쓰지 않는다(요한1서 · 고린도전서) — "좋은 날 요 3:16" 같은 문장을 구절로 보지 않게.
+    // 영어는 두 낱말까지(1 John · Song of Solomon).
+    const PURE_REF = /^(?:(?:[1-3]\s?)?[가-힣]{1,7}(?:[1-3][가-힣])?|(?:[1-3]\s?)?[A-Za-z][A-Za-z.]*(?:\s[A-Za-z.]+){0,2})\s*\d{1,3}\s*(?::|장|편)\s*(?:\d{1,3}(?:\s*[-~,]\s*\d{1,3})*\s*절?)?$/;
+    const isPureRef = (s) => s.length <= 40 && !s.includes("\n") && PURE_REF.test(s);
 
     const pad = (n) => String(n).padStart(2, "0");
     // 목록의 고친 때: 오늘이면 '오늘 14:30', 올해면 '11.24', 아니면 '2025.11.24'
@@ -38,8 +51,14 @@
         `<span class="card-hd-ctrls">` +
           `<span class="hd-pill dropdown memo-name" data-act="memo-list" data-tip="메모 목록 — 최근 고친 순" data-i18n-tip="memo.tip.list">${esc(nameLabel(card))}</span>` +
           `<span class="hd-mini" data-act="memo-new" data-tip="새 메모" data-i18n-tip="memo.tip.new">＋</span>` +
-          `<span class="hd-pill memo-capture${card.capture !== false ? " on" : ""}" data-act="memo-capture" data-tip="클립보드 모니터링으로 바뀐 본문을 메모에 받아 적기" data-i18n-tip="memo.tip.capture" data-i18n="memo.capture">${I18N.t("memo.capture")}</span>` +
-          `<span class="hd-mini memo-folder" data-act="memo-folder" data-tip="메모 폴더 열기 · 바꾸기" data-i18n-tip="memo.tip.folder">${FOLDER}</span>` +
+          (IS_ANDROID
+            // 폰: Ctrl 키가 없으니 버튼으로 구절 → 본문. 클립보드 감시 · 폴더가 없어 받아 적기 · 폴더 대신 공유.
+            ? `<span class="hd-pill" data-act="memo-convert" data-tip="커서가 있는 줄의 구절을 본문으로" data-i18n-tip="memo.tip.convert" data-i18n="memo.convert">${I18N.t("memo.convert")}</span>`
+            : `<span class="hd-pill memo-capture${card.capture !== false ? " on" : ""}" data-act="memo-capture" data-tip="클립보드 모니터링으로 바뀐 본문을 메모에 받아 적기" data-i18n-tip="memo.tip.capture" data-i18n="memo.capture">${I18N.t("memo.capture")}</span>`) +
+          `<span class="hd-mini memo-icon" data-act="memo-copy" data-tip="메모 전체 복사" data-i18n-tip="memo.tip.copy">${COPY}</span>` +
+          (IS_ANDROID
+            ? `<span class="hd-mini memo-icon" data-act="memo-share" data-tip="카톡 · 메일 등으로 보내기" data-i18n-tip="memo.tip.share">${SHARE}</span>`
+            : `<span class="hd-mini memo-icon" data-act="memo-folder" data-tip="메모 폴더 열기 · 바꾸기" data-i18n-tip="memo.tip.folder">${FOLDER}</span>`) +
         `</span>` +
         `<span class="card-hd-spacer"></span>` +
         `<span class="card-x" data-act="close" data-tip="카드 닫기" data-i18n-tip="card.tip.close">✕</span>` +
@@ -70,11 +89,17 @@
       // 저장 상태는 머리말이 아니라 글 창 구석에 — 좁은 카드에서도 머리말이 넘치지 않게.
       body.innerHTML = `<textarea class="memo-text" spellcheck="false"></textarea><span class="memo-status"></span>`;
       t = ta(card);
-      t.placeholder = I18N.t("memo.placeholder");
+      t.placeholder = I18N.t(IS_ANDROID ? "memo.placeholderPhone" : "memo.placeholder");
       t.addEventListener("input", () => { S(card).dirty = true; setStatus(card, "editing"); schedule(card); });
       t.addEventListener("blur", () => save(card));
       t.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); convertAtCaret(card); }
+      });
+      // 고른 글이 구절 하나면 복사한 뒤 클립보드를 본문으로 바꾼다(폰의 복사 메뉴 · Ctrl+C 모두).
+      // 문장 속 구절이나 일반 글은 그대로 — 엉뚱하게 바뀌지 않게.
+      t.addEventListener("copy", () => {
+        const sel = t.value.slice(t.selectionStart, t.selectionEnd).trim();
+        if (isPureRef(sel)) copyAsPassage(sel);
       });
       return t;
     }
@@ -186,6 +211,24 @@
       schedule(card);
     }
 
+    async function copyAsPassage(q) {
+      let r = null;
+      try { r = await api().memo_ref_text(q); } catch (_) {}
+      if (!r || !r.ok) return;              // 구절로 안 읽히면 방금 복사한 글 그대로
+      let c = null;
+      try { c = await api().copy_text(r.text); } catch (_) {}
+      if (c && c.ok) toast(I18N.t("memo.copiedPassage", { ref: q }));
+    }
+
+    async function copyAll(card) {
+      const t = ta(card);
+      const text = t ? t.value : "";
+      if (!text.trim()) return;
+      let c = null;
+      try { c = await api().copy_text(text); } catch (_) {}
+      toast(I18N.t(c && c.ok ? "memo.copiedAll" : "memo.copyFail"));
+    }
+
     const memoCards = () => CardManager.cards().filter((c) => c.type === "memo");
 
     // 클립보드 모니터링이 구절을 바꿨을 때(window.bibleclip.onReference) — 받아 적기를
@@ -204,7 +247,7 @@
       if (!mc) {
         CardManager.addCard("memo");
         mc = memoCards()[0];
-        if (!mc) return;
+        if (!mc) return;                    // 폰에 카드가 이미 두 장 — addCard 가 알렸다
       }
       for (let i = 0; i < 50 && !S(mc).loaded; i++) await new Promise((ok) => setTimeout(ok, 40));
       insertAtCaret(mc, r.text);
@@ -213,6 +256,13 @@
 
     async function action(card, act, el) {
       if (act === "memo-new") return open(card, null);
+      if (act === "memo-convert") return convertAtCaret(card);
+      if (act === "memo-copy") return copyAll(card);
+      if (act === "memo-share") {
+        const t = ta(card);
+        if (t && t.value.trim()) { await save(card); api().share_text(t.value); }
+        return;
+      }
       if (act === "memo-capture") {
         card.capture = card.capture === false;
         updateHeader(card);

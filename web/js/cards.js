@@ -148,8 +148,8 @@
             tip: raw.tip === true,          // 낱말 미리보기 — 기본 꺼짐
             x: raw.x, y: raw.y, w: raw.w, h: raw.h, z: raw.z,
           });
-        } else if (!IS_ANDROID && raw.type === "memo" && Memo.available()
-                   && !out.some((c) => c.type === "memo")) {
+        } else if (raw.type === "memo" && Memo.available() && !out.some((c) => c.type === "memo")
+                   && !(IS_ANDROID && out.length >= 2)) {   // 폰은 카드 두 장까지
           out.push({ rawId: raw.id, id: "", type: "memo", capture: raw.capture !== false,
             file: typeof raw.file === "string" && raw.file ? raw.file : null,
             x: raw.x, y: raw.y, w: raw.w, h: raw.h, z: raw.z });
@@ -929,6 +929,7 @@
       if (type === "memo") {
         const j = cards.find((c) => c.type === "memo");
         if (j) { bringToFront(j); setActive(j); return; }
+        if (IS_ANDROID && cards.length >= 2) { toast(I18N.t("card.toast.phoneTwo")); return; }
       }
       if (type === "bible" && bibleCards().length >= MAX_BIBLE) {
         toast(I18N.t("card.toast.maxBible", { max: MAX_BIBLE }));
