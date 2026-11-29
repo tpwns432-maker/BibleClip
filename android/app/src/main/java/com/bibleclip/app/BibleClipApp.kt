@@ -5,6 +5,7 @@ import android.util.Log
 import com.bibleclip.app.core.BibleDb
 import com.bibleclip.app.core.Cart
 import com.bibleclip.app.core.Highlights
+import com.bibleclip.app.core.Memos
 import com.bibleclip.app.core.Notes
 import com.bibleclip.app.core.BibleImporter
 import com.bibleclip.app.core.ImportError
@@ -34,6 +35,8 @@ class BibleClipApp : Application() {
     val notes: Notes by lazy { Notes(File(userDir, "user_notes.json")) }
     val highlights: Highlights by lazy { Highlights(File(userDir, "user_highlights.json")) }
     val cart: Cart by lazy { Cart(File(userDir, "sermon_cart.json")) }
+    /** 메모장(memo.js) — 앱 안에만(filesDir/memos). 꺼내 쓰기는 복사 · 공유. */
+    val memos: Memos by lazy { Memos(File(filesDir, "memos")) }
 
     /** Built on first use (off the main thread where possible — it opens every bible). */
     val library: Library by lazy { load() }

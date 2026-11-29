@@ -1347,7 +1347,7 @@ html[data-theme="dark"] .note-modal-back { background: rgba(0,0,0,.55); }
   position: absolute; right: 14px; bottom: 6px;
   font-size: 11px; color: var(--text-dim); white-space: nowrap; pointer-events: none;
 }
-.memo-folder { display: inline-flex; align-items: center; justify-content: center; }
+.memo-icon { display: inline-flex; align-items: center; justify-content: center; }
 .memo-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .memo-name.untitled { color: var(--text-dim); }
 .memo-status[data-s="fail"] { color: #d9534f; font-weight: 700; }
