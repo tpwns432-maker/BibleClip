@@ -7,10 +7,10 @@ established by ``Api.__init__`` — none define their own ``__init__``.
 """
 from bibleclip.webui.routes.bible import BibleRoutes
 from bibleclip.webui.routes.highlights import HighlightRoutes
-from bibleclip.webui.routes.journal import JournalRoutes
+from bibleclip.webui.routes.memo import MemoRoutes
 from bibleclip.webui.routes.notes import NoteRoutes
 from bibleclip.webui.routes.slides import SlideRoutes
 from bibleclip.webui.routes.system import SystemRoutes
 
-__all__ = ['BibleRoutes', 'HighlightRoutes', 'JournalRoutes', 'NoteRoutes', 'SlideRoutes',
+__all__ = ['BibleRoutes', 'HighlightRoutes', 'MemoRoutes', 'NoteRoutes', 'SlideRoutes',
            'SystemRoutes']
