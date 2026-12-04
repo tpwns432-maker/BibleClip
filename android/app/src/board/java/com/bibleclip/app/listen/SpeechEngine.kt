@@ -29,6 +29,7 @@ class SpeechEngine(private val assets: AssetManager) {
         val decodeSec: Double,     // 받아쓰기에 걸린 시간
         val waitSec: Double,       // 덩어리가 끝난 뒤 받아쓰기를 시작하기까지 기다린 시간 (대기열)
         val text: String,
+        val tail: String? = null,  // 말하는 도중 확인을 했으면: 덩어리 끝 4초만 받아쓴 글 (구절 추적의 넘기기용)
     ) {
         val rtf get() = if (audioSec > 0) decodeSec / audioSec else 0.0
     }
@@ -44,6 +45,14 @@ class SpeechEngine(private val assets: AssetManager) {
     private val window = FloatArray(VAD_WINDOW)
     private val preRoll = PreRoll(pre = PRE_ROLL, capacity = 16000 * 20)
     private var filled = 0
+
+    // 말하는 도중 확인 (원본 실험11: 2초부터 1초마다 방금 4초를 받아써 절이 넘어갔나 본다)
+    /** 말하는 도중 받아쓴 방금 몇 초의 글. 받아쓰기 스레드에서 불린다 */
+    @Volatile var onInterim: ((String) -> Unit)? = null
+    private var speechRun = 0            // 지금 말이 이어진 샘플 수
+    private var nextInterim = INTERIM_START
+    private var interimDone = false      // 지금 덩어리에서 중간 확인을 했나
+    private val interimBusy = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** 모델 읽기 (몇 초 걸린다). 읽는 데 걸린 초를 돌려준다 */
     fun load(numThreads: Int): Double {
@@ -106,6 +115,7 @@ class SpeechEngine(private val assets: AssetManager) {
                 v.acceptWaveform(w)
                 filled = 0
                 drain(v, onSegment)
+                checkInterim(v)
             }
         }
     }
@@ -124,19 +134,51 @@ class SpeechEngine(private val assets: AssetManager) {
         while (!v.empty()) {
             val f = v.front()
             v.pop()
-            submit(preRoll.extend(f.start, f.samples), onSegment)
+            submit(preRoll.extend(f.start, f.samples), interimDone, onSegment)
+            // 덩어리가 끝났다 (최대 길이로 잘렸으면 말은 이어지지만 새 덩어리로 다시 센다)
+            interimDone = false
+            speechRun = 0
+            nextInterim = INTERIM_START
         }
     }
 
-    private fun submit(samples: FloatArray, onSegment: (Segment) -> Unit) {
+    /** 말이 2초 넘게 이어지면 1초마다 방금 4초를 받아쓴다. 받아쓰기가 밀려 있으면 건너뛴다 */
+    private fun checkInterim(v: Vad) {
+        val cb = onInterim
+        if (cb == null || !v.isSpeechDetected()) {
+            speechRun = 0
+            nextInterim = INTERIM_START
+            return
+        }
+        speechRun += VAD_WINDOW
+        if (speechRun < nextInterim) return
+        nextInterim += INTERIM_EVERY
+        if (queued.get() > 0 || !interimBusy.compareAndSet(false, true)) return
+        interimDone = true
+        val recent = preRoll.recent(minOf(speechRun, INTERIM_WINDOW))
+        decoder.execute {
+            try {
+                val text = decode(recent).first
+                if (text.isNotEmpty()) cb(text)
+            } finally {
+                interimBusy.set(false)
+            }
+        }
+    }
+
+    private fun submit(samples: FloatArray, hadInterim: Boolean, onSegment: (Segment) -> Unit) {
         val idx = counter.incrementAndGet()
         val endedAt = SystemClock.elapsedRealtime()
         queued.incrementAndGet()
         decoder.execute {
             val wait = (SystemClock.elapsedRealtime() - endedAt) / 1000.0
             val (text, sec) = decode(samples)
+            // 중간 확인을 한 덩어리는 끝 4초를 따로 받아쓴다 (원본: 넘기기는 끝부분으로만 본다)
+            val tail = if (hadInterim && samples.size > INTERIM_WINDOW) {
+                decode(samples.copyOfRange(samples.size - INTERIM_WINDOW, samples.size)).first
+            } else null
             queued.decrementAndGet()
-            onSegment(Segment(idx, samples, samples.size / 16000.0, sec, wait, text))
+            onSegment(Segment(idx, samples, samples.size / 16000.0, sec, wait, text, tail))
         }
     }
 
@@ -174,6 +216,9 @@ class SpeechEngine(private val assets: AssetManager) {
 
     companion object {
         const val VAD_WINDOW = 512
+        const val INTERIM_START = 16000 * 2     // 말하는 도중 확인: 2초부터
+        const val INTERIM_EVERY = 16000         // 1초마다
+        const val INTERIM_WINDOW = 16000 * 4    // 방금 4초
         const val PRE_ROLL = 4800   // 덩어리 앞에 붙이는 소리 0.3초 (첫 글자 잘림 막기)
     }
 }

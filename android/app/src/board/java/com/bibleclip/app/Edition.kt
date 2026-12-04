@@ -107,7 +107,27 @@ object Edition {
                 .put("source", p.getInt(ListenService.KEY_SOURCE, 0))
                 .put("channel", p.getInt(ListenService.KEY_CHANNEL, 0))
                 .put("thread", p.getInt(ListenService.KEY_THREADS, 4))
+                .put("follows", JSONArray().apply {
+                    for ((file, label) in ListenService.followChoices(ctx)) put(JSONObject().put("id", file).put("label", label))
+                    put(JSONObject().put("id", "off").put("label", "따라가지 않기"))
+                })
+                .put("follow", ListenService.followName(ctx))
+                .put("range", p.getBoolean(ListenService.KEY_RANGE, true))
                 .toString()
+        }
+
+        /** 따라갈 본문: 역본 파일 이름 또는 "off" */
+        @JavascriptInterface
+        fun setFollow(name: String) {
+            ListenService.prefs(ctx).edit().putString(ListenService.KEY_FOLLOW, name).apply()
+            ListenService.running?.loadFollow()
+        }
+
+        /** 범위("48:6-11")가 떠 있을 때도 읽는 절로 넘길지 */
+        @JavascriptInterface
+        fun setRange(on: Boolean) {
+            ListenService.prefs(ctx).edit().putBoolean(ListenService.KEY_RANGE, on).apply()
+            ListenService.running?.setRangeAdvance(on)
         }
 
         /** key: device / source / channel / thread. 듣는 중이면 바로 반영한다 */

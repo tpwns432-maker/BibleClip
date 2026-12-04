@@ -34,7 +34,7 @@ class RefParser(
     private var fromWait: Triple<String, Int, Int>? = null  // 부터대기
     private val recent = ArrayList<Pair<String, Int?>>()     // 최근 (최대 30)
     var prev: Pair<String, Int?>? = null                     // 직전
-        private set(v) {
+        set(v) {   // 구절 추적기도 띄운 장을 기억시킨다
             field = v
             if (v != null) {
                 recent.add(v)

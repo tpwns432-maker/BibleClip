@@ -35,6 +35,13 @@ class PreRoll(private val pre: Int, capacity: Int) {
         return out
     }
 
+    /** 방금 들어온 소리 [n]개 (버퍼에 있는 만큼) */
+    fun recent(n: Int): FloatArray {
+        val m = minOf(n.toLong(), total, ring.size.toLong()).toInt()
+        val from = total - m
+        return FloatArray(m) { i -> ring[((from + i) % ring.size).toInt()] }
+    }
+
     fun reset() {
         total = 0; lastEnd = 0
     }

@@ -32,4 +32,14 @@ class PreRollTest {
         p.push(ramp(0, 30))                                     // 버퍼에는 20..29만 남음
         assertArrayEquals(ramp(20, 5), p.extend(21, ramp(21, 4)), 0f)
     }
+
+    @Test
+    fun recentGivesLatestSamples() {
+        val p = PreRoll(pre = 3, capacity = 10)
+        p.push(ramp(0, 4))
+        assertArrayEquals(ramp(0, 4), p.recent(8), 0f)        // 있는 만큼만
+        p.push(ramp(4, 20))                                     // 0..23, 버퍼에는 14..23
+        assertArrayEquals(ramp(19, 5), p.recent(5), 0f)
+        assertArrayEquals(ramp(14, 10), p.recent(50), 0f)
+    }
 }

@@ -100,9 +100,13 @@
       <label>소스 <select data-k="source">${option(s.sources, s.source)}</select></label>
       <label>채널 <select data-k="channel">${option(s.channels, s.channel)}</select></label>
       <label>받아쓰기 <select data-k="thread">${option(threads, s.thread)}</select></label>
+      <label title="강사가 본문을 읽어 나가면 읽는 절로 넘깁니다">따라갈 본문 <select data-f="follow">${option(s.follows, s.follow)}</select></label>
+      <label title="48:6-11처럼 범위가 떠 있을 때도 읽는 절로 넘깁니다">범위 안에서도 읽는 절로 <input type="checkbox" data-f="range"${s.range ? " checked" : ""}></label>
       <div class="heard"></div>`;
-    panel.querySelectorAll("select").forEach((el) =>
+    panel.querySelectorAll("select[data-k]").forEach((el) =>
       el.addEventListener("change", () => N.set(el.dataset.k, parseInt(el.value, 10))));
+    panel.querySelector('select[data-f="follow"]').addEventListener("change", (e) => N.setFollow(e.target.value));
+    panel.querySelector('input[data-f="range"]').addEventListener("change", (e) => N.setRange(e.target.checked));
     renderPanel();
   }
 
@@ -125,7 +129,7 @@
     const BC = window.BC || {};
     if (!BC.api || !BC.CardManager) return;
     // 해석기는 "이사야 48:6-11" · "이사야 48장" 꼴로 준다. 장은 "이사야 48" 로 넘긴다
-    const q = kind === "장" ? ref.replace(/장$/, "") : ref;
+    const q = kind === "장" ? ref.replace(/(?:장|편)$/, "") : ref;
     let r = null;
     try { r = await BC.api().resolve_reference(q); } catch (_) {}
     if (!r) return;
