@@ -6,6 +6,8 @@ package com.bibleclip.app.listen
  *  1) 주소: "요한복음 3장 16절", "12절을 보시지요"            -> RefParser 로 찾는다
  *  2) 넘기기: 띄운 뒤 강사가 본문을 읽어 나가면 읽는 절로 넘긴다 (지금 장 안에서만, 앞으로만)
  *  3) 바로잡기: 숫자를 잘못 들었을 때, 같은 책 다른 장의 본문을 아주 비슷하게 읽으면 그 장으로 고친다
+ *  4) 책 바로잡기: 책 없이 "2장 9절"만 말하면 그 장·절이 있는 모든 책을 후보로 두고, 이어 읽는 본문이
+ *     다른 책의 그 절과 확실히 더 맞으면 그 책으로 (기억 중인 책에 없는 장이라 버린 것도)
  *  ※ 책 전체·성경 전체에서 본문만으로 찾는 것은 하지 않는다 (원본과 같음)
  *
  * 원본의 소리 확인(후보글들)은 빔 탐색이 없어 옮기지 않았다.
@@ -21,6 +23,8 @@ class VerseTracker(
     private data class Cur(val book: String, val chapter: Int, val verse: Int, val end: Int?)
 
     private var current: Cur? = null
+    private class Candidates(val refs: List<Triple<String, Int, Int>>, val shownBook: String?, var left: Int)
+    private var candidates: Candidates? = null
     private var last: String? = null
     /** 이번 덩어리에서 해석기가 찾은 것 전부 (장 알림 포함) — 화면에서 장으로 옮길 때 쓴다 */
     var lastParsed: List<RefParser.Found> = emptyList()
@@ -76,13 +80,64 @@ class VerseTracker(
                 m.groupValues[4].ifEmpty { null }?.toInt())
             shown.add(Shown(ref, reason))
         }
+        setCandidates(found, shown)
         if (!useText(text)) return shown
+        candidateBook(text)?.let { return shown + it }
         // 주소를 말한 덩어리는 그 주소를 믿는다 (단 긴 덩어리는 끝부분으로 넘기기를 본다)
         if (shown.isNotEmpty() && tail == null) return shown
         val adv = advance(if (tail != null && useText(tail)) tail else text)
         if (adv != null) return shown + adv
         if (shown.isNotEmpty()) return shown
         return shown + correct(text)
+    }
+
+    /** 이 강의에서 기억한 책마다 점수: 최근일수록, 자주 나올수록 높다 */
+    private fun bookScores(): Map<String, Double> {
+        val out = HashMap<String, Double>()
+        val r = parser.recentList
+        for (age in r.indices) {
+            val b = r[r.size - 1 - age].first
+            out[b] = (out[b] ?: 0.0) + Math.pow(BOOK_DECAY, age.toDouble())
+        }
+        return out
+    }
+
+    private fun setCandidates(found: List<String>, shown: List<Shown>) {
+        candidates?.let { c -> c.left--; if (c.left <= 0) candidates = null }
+        val rec = parser.bookless.filter { it.chapter != null && it.chapter != 0 && it.verse != null && it.verse != 0 }
+        if (rec.isEmpty()) {
+            if (found.isNotEmpty()) candidates = null   // 책까지 말한 새 주소
+            return
+        }
+        val m = matcher ?: run { candidates = null; return }
+        val last = rec.last()
+        val ch = last.chapter!!; val v = last.verse!!
+        val lastVerse = maxOf(last.end ?: v, v) + 1   // 이어 읽는 다음 절까지
+        val refs = ArrayList<Triple<String, Int, Int>>()
+        for ((b, _) in RefParser.BOOKS) for (x in v..lastVerse) if (m.has(b, ch, x)) refs.add(Triple(b, ch, x))
+        val shownBook = if (last.chosen != null && shown.isNotEmpty()) last.chosen else null
+        candidates = if (refs.isNotEmpty()) Candidates(refs, shownBook, CAND_CHUNKS) else null
+    }
+
+    private fun candidateBook(text: String): List<Shown>? {
+        val c = candidates ?: return null
+        val hits = matcher!!.findVerses(text, c.refs)
+        if (hits.isEmpty()) return null
+        val best = hits[0]
+        if (best.book == c.shownBook) {
+            if (best.verseRatio >= CAND_KNOWN_RATIO && best.score >= CAND_KNOWN_SCORE) candidates = null   // 띄운 책이 맞다
+            return null
+        }
+        val second = hits.filter { it.book != best.book }.maxOfOrNull { it.score } ?: 0.0
+        val known = bookScores().containsKey(best.book)
+        val ratio = if (known) CAND_KNOWN_RATIO else CAND_NEW_RATIO
+        val score = if (known) CAND_KNOWN_SCORE else CAND_NEW_SCORE
+        if (best.verseRatio >= ratio && best.score >= score && best.score >= GAP_BOOK * maxOf(second, 1.0)) {
+            candidates = null
+            parser.versesRead = true
+            return listOf(Shown(show(best.book, best.chapter, best.verse), "책 바로잡기"))
+        }
+        return null
     }
 
     /** 말하는 도중(1초마다) 방금 몇 초의 글로 넘기기만 본다 */
@@ -148,6 +203,13 @@ class VerseTracker(
         private const val CH_FIX_VERSE = 0.4    // 절만 말했을 때 본문으로 장 바로잡기
         private const val CH_FIX_SCORE = 10.0
         private const val GAP_CH = 1.5
+        private const val CAND_CHUNKS = 4       // 책 후보: 주소를 말한 덩어리부터 이만큼 본다
+        private const val CAND_KNOWN_RATIO = 0.5   // 이 강의에서 이름을 말한 책 (넘기기 수준)
+        private const val CAND_KNOWN_SCORE = 8.0
+        private const val CAND_NEW_RATIO = 0.6     // 이름을 말하지 않은 책 (더 엄격)
+        private const val CAND_NEW_SCORE = 15.0
+        private const val GAP_BOOK = 1.5        // 다른 책 후보들보다 이만큼 더 비슷해야
+        private const val BOOK_DECAY = 0.8      // 책 점수: 최근에 기억한 (책, 장)마다 0.8^(얼마 전)
         private val ADDR_RE = Regex("^(.+) (\\d+):(\\d+)(?:-(\\d+))?$")
     }
 }

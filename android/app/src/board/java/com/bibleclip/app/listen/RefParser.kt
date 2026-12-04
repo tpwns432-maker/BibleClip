@@ -33,6 +33,8 @@ class RefParser(
     private var listEnd = 0                              // _나열끝
     private var fromWait: Triple<String, Int, Int>? = null  // 부터대기
     private val recent = ArrayList<Pair<String, Int?>>()     // 최근 (최대 30)
+    /** 최근에 기억한 (책, 장), 오래된 것부터 — 구절 추적이 책 점수를 매긴다 */
+    val recentList: List<Pair<String, Int?>> get() = recent
     var prev: Pair<String, Int?>? = null                     // 직전
         set(v) {   // 구절 추적기도 띄운 장을 기억시킨다
             field = v
@@ -44,7 +46,11 @@ class RefParser(
     private var saidBook: Pair<String, Int>? = null          // 말한책 (책, 남은 덩어리)
     private var saidChapter: Triple<String, Int, Int>? = null  // 말한장
     private var announced: Triple<String, Int, Int>? = null    // 알린장
-    private var versesRead = false                           // 절읽음: 기억 중인 책에서 절을 읽었는가
+    var versesRead = false                                   // 절읽음: 기억 중인 책에서 절을 읽었는가
+    /** 책없는장절: 이번 덩어리에서 책 없이 말한 장·절 (구절 추적이 다른 책 후보를 본문으로 확인한다) */
+    data class Bookless(val chapter: Int?, val verse: Int?, val end: Int?, val chosen: String?)
+    var bookless: List<Bookless> = emptyList()
+        private set
     var shapes: List<String> = emptyList()                   // 모양들
         private set
 
@@ -132,6 +138,8 @@ class RefParser(
         val s = fixBooks(replaceAliases(PUNCT_RE.matcher(text).replaceAll("")), prev)
         val found = ArrayList<Found>()
         val shapeList = ArrayList<String>()
+        val booklessList = ArrayList<Bookless>()
+        bookless = booklessList
         val wait = fromWait
         fromWait = null
         if (s.length >= 2) {
@@ -205,7 +213,10 @@ class RefParser(
                 kind == "kCV" && prev != null -> {
                     val ch = num(m.group("dC"))
                     val b = chapterBook(ch)
-                    result = make(b, fixAnnounced(b, ch), num(m.group("dV")), end2(m.group("dV"), m.group("dE"), s, m.end()))
+                    val vs = num(m.group("dV"))
+                    val end = end2(m.group("dV"), m.group("dE"), s, m.end())
+                    result = make(b, fixAnnounced(b, ch), vs, end)
+                    booklessList.add(Bookless(ch, vs, end, result?.second?.first))
                 }
                 kind == "kV" && ((prev != null && prev!!.second != null && prev!!.second != 0) || saidChapter != null) -> {
                     val base: Pair<String, Int?> = saidChapter?.let { it.first to it.second } ?: prev!!
@@ -215,6 +226,7 @@ class RefParser(
                         wait.first == base.first && wait.second == base.second && vs != null && wait.third < vs
                     ) make(wait.first, wait.second, wait.third, vs)
                     else make(base.first, base.second, vs, end)
+                    if (saidChapter != null) booklessList.add(Bookless(base.second, vs, end, result?.second?.first))
                 }
                 else -> continue
             }

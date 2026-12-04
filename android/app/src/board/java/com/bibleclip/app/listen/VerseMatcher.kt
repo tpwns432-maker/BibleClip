@@ -26,6 +26,7 @@ class VerseMatcher(rows: Iterable<Row>) {
     private val grams = ArrayList<LongArray>()
     private val byChapter = HashMap<Pair<String, Int>, IntArrayList>()
     private val byBook = HashMap<String, IntArrayList>()
+    private val byRef = HashMap<Triple<String, Int, Int>, Int>()
     private val idf = HashMap<Long, Double>()
     private val weight: DoubleArray
 
@@ -38,6 +39,7 @@ class VerseMatcher(rows: Iterable<Row>) {
             grams.add(g)
             byChapter.getOrPut(r.book to r.chapter) { IntArrayList() }.add(i)
             byBook.getOrPut(r.book) { IntArrayList() }.add(i)
+            byRef[Triple(r.book, r.chapter, r.verse)] = i
             for (k in g) count[k] = (count[k] ?: 0) + 1
         }
         val total = books.size.toDouble()
@@ -68,6 +70,24 @@ class VerseMatcher(rows: Iterable<Row>) {
         }
         out.sortByDescending { it.score }   // 안정 정렬: 같은 점수면 성경 순서 (원본 sort 와 같음)
         return if (out.size > limit) out.subList(0, limit) else out
+    }
+
+    fun has(book: String, chapter: Int, verse: Int) = byRef.containsKey(Triple(book, chapter, verse))
+
+    /** 절_찾기: 정해 둔 절들만 비교한다. 좋은 순서 (같은 점수면 준 순서) */
+    fun findVerses(text: String, refs: List<Triple<String, Int, Int>>): List<Hit> {
+        val heard = gramsOf(clean(text))
+        if (heard.isEmpty()) return emptyList()
+        val heardWeight = sum(heard).let { if (it == 0.0) 1.0 else it }
+        val out = ArrayList<Hit>()
+        for (r in refs) {
+            val i = byRef[r] ?: continue
+            val score = overlap(heard, grams[i])
+            if (score <= 0.0) continue   // 원본: 점수가 0이면 뺀다
+            out.add(Hit(books[i], chapters[i], verses[i], score / weight[i], score / heardWeight, score))
+        }
+        out.sortByDescending { it.score }
+        return out
     }
 
     /** 겹친 묶음의 idf 합. 겹친 것이 없으면 -1 (원본: 겹침이 없으면 후보에서 뺌) */
