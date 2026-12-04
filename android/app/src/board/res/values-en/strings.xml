@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 전자 칠판판: 보통 BibleClip 과 나란히 설치해도 구분되게 -->
+<resources>
+    <string name="app_name">BibleClip(칠판)</string>
+</resources>
