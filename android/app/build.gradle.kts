@@ -1,3 +1,4 @@
+import java.util.Properties
 import javax.inject.Inject
 
 plugins {
@@ -7,6 +8,19 @@ plugins {
 
 // The repo root: android/ lives next to web/, bible_versions/ and tests/golden/.
 val repoRoot: File = rootDir.parentFile
+
+// 전자 칠판판(board): 마이크를 계속 열어 강의 속 구절을 찾아 띄운다.
+// 미세조정 받아쓰기 모델(약 240MB, 비공개)과 sherpa-onnx AAR 은 git 에 넣지 않는다 —
+// local.properties 의 board.model.dir 에 모델이, app/libs 에 AAR 이 있을 때만 board 를 빌드한다.
+// (없으면 board 변형을 꺼서 CI·다른 PC 는 지금처럼 standard 만 빌드한다)
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.reader(Charsets.UTF_8).use { load(it) }   // 한글 경로
+}
+val boardModelDir: File? = localProps.getProperty("board.model.dir")?.let(::File)
+val sherpaAar: File = file("libs/sherpa-onnx-2.0.3.aar")
+val boardReady: Boolean = boardModelDir != null &&
+    boardModelDir.resolve("model.int8.onnx").exists() && boardModelDir.resolve("tokens.txt").exists() && sherpaAar.exists()
 
 android {
     namespace = "com.bibleclip.app"
@@ -34,6 +48,25 @@ android {
                 keyPassword = System.getenv("BIBLECLIP_KEY_PASSWORD")
             }
         }
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+        }
+        create("board") {
+            dimension = "edition"
+            // 갤럭시에서 보통 BibleClip 과 나란히 설치해 시험할 수 있게 다른 앱 id
+            applicationIdSuffix = ".board"
+            versionNameSuffix = "-board"
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        }
+    }
+
+    androidResources {
+        // 모델·VAD 는 압축하지 않아야 sherpa-onnx 가 assets 에서 바로 읽는다
+        noCompress += listOf("onnx")
     }
 
     buildTypes {
@@ -96,14 +129,48 @@ val repoAssets = tasks.register<RepoAssets>("repoAssets") {
                 repoRoot.resolve("bible_versions/KJV+.SQLite3"))
 }
 
+/** board: 받아쓰기 모델(local.properties board.model.dir)과 Silero VAD 를 assets/listen/model 로. */
+abstract class BoardModelAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val files: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun run() {
+        fs.sync {
+            from(files) { into("listen/model") }
+            into(outputDir)
+        }
+    }
+}
+
+val boardModelAssets = tasks.register<BoardModelAssets>("boardModelAssets") {
+    boardModelDir?.let { files.from(it.resolve("model.int8.onnx"), it.resolve("tokens.txt")) }
+    files.from(file("third_party/silero_vad.onnx"))
+}
+
 androidComponents {
+    beforeVariants { variant ->
+        if (variant.productFlavors.any { it.second == "board" } && !boardReady) variant.enable = false
+    }
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(repoAssets, RepoAssets::outputDir)
+        if (variant.flavorName == "board") {
+            variant.sources.assets?.addGeneratedSourceDirectory(boardModelAssets, BoardModelAssets::outputDir)
+        }
     }
 }
 
 dependencies {
     implementation("androidx.webkit:webkit:1.8.0")
+    // board 만: 기기 안 받아쓰기(SenseVoice) + 말 덩어리 자르기(Silero VAD)
+    if (boardReady) "boardImplementation"(files(sherpaAar))
 
     testImplementation("junit:junit:4.13.2")
     // android.jar 의 org.json 은 JVM 테스트에서 껍데기뿐이라 진짜 구현을 넣는다.
