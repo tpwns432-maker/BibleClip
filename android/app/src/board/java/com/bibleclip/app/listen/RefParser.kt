@@ -44,6 +44,7 @@ class RefParser(
     private var saidBook: Pair<String, Int>? = null          // 말한책 (책, 남은 덩어리)
     private var saidChapter: Triple<String, Int, Int>? = null  // 말한장
     private var announced: Triple<String, Int, Int>? = null    // 알린장
+    private var versesRead = false                           // 절읽음: 기억 중인 책에서 절을 읽었는가
     var shapes: List<String> = emptyList()                   // 모양들
         private set
 
@@ -89,6 +90,13 @@ class RefParser(
         val t = today
         if (t != null && ch != null && ch != 0 && ch > CHAPTERS.getValue(p.first) && ch <= CHAPTERS.getValue(t.first)) {
             return t.first
+        }
+        // 강의에서는: 기억 중인 책에 그 장이 없고 그 책에서 아직 절을 읽지 않았으면(곁가지로 든 책)
+        // 최근에 본 책 중 그 장이 있는 책 (이사야 48장 중 "신명기 29장"을 든 뒤 "42장 18절")
+        if (!versesRead && ch != null && ch != 0 && ch > CHAPTERS.getValue(p.first)) {
+            for (i in recent.indices.reversed()) {
+                if (ch <= CHAPTERS.getValue(recent[i].first)) return recent[i].first
+            }
         }
         return p.first
     }
@@ -159,6 +167,7 @@ class RefParser(
                         saidBook = null
                         saidChapter = null
                         announced = Triple(b, ch, ANNOUNCED_CHUNKS)
+                        versesRead = false
                         found.add(Found("장", "$b $ch" + if (b == "시편") "편" else "장"))
                     }
                     continue
@@ -168,6 +177,7 @@ class RefParser(
                 kind == "kBOnly" -> {
                     prev = m.req("fB") to null
                     saidBook = m.req("fB") to SAID_BOOK_CHUNKS
+                    versesRead = false
                     continue
                 }
                 kind == "kBEnd" -> {
@@ -183,6 +193,7 @@ class RefParser(
                             prev = b to ch
                             saidBook = null
                             announced = Triple(b, ch, ANNOUNCED_CHUNKS)
+                            versesRead = false
                             found.add(Found("장", "$b $ch" + if (b == "시편") "편" else "장"))
                         }
                     } else if (prev != null) {
@@ -212,6 +223,7 @@ class RefParser(
                 prev = result.second
                 saidBook = null
                 saidChapter = null
+                versesRead = true
                 found.add(Found("절", ref))
                 shapeList.add(SHAPE_NAMES.getValue(kind))
                 pos = maxOf(pos, listEnd)
