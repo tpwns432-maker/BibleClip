@@ -65,6 +65,7 @@ class SystemRoutes:
             'ui_lang': s.get('ui_lang') or 'ko',  # i18n: front-end syncs on boot
             'reading_font': s.get('reading_font') or '',
             'subtitle_preset': s.get('subtitle_preset') or 'green',
+            'show_help': bool(s.get('show_help', True)),
             # Which original-language dictionaries are installed (user-supplied
             # modules in original_lang/). When both are false the UI guides the
             # user to add a module instead of showing an empty lexicon panel.
@@ -213,11 +214,33 @@ class SystemRoutes:
         self.lib.settings['dark_mode'] = bool(on)
         self.lib.settings['theme'] = 'dark' if on else 'light'
         self.lib.save_settings()
+        self._broadcast_subtitle_style()
         return {'ok': True}
 
     # 색 테마 (docs/CUSTOM_THEME_PLAN.md). 이름·바탕은 web/js/theme.js 의 ORDER·PRESETS 와 같이.
     _THEMES = {'light', 'dark', 'paper', 'sage', 'navy', 'black', 'custom'}
     _DARK_THEMES = {'dark', 'navy', 'black'}
+    # web/js/theme.js PRESETS 와 같은 기준 색(자막 창 '앱 테마' 배색이 쓴다).
+    _THEME_SEEDS = {
+        'light': ('#faf9fc', '#241d33', '#6d4dff'),
+        'dark': ('#0f0b1a', '#ece9f5', '#6d4dff'),
+        'paper': ('#f3ebdc', '#3a2e22', '#9b5b2c'),
+        'sage': ('#edf2ec', '#1f2a22', '#2e7a52'),
+        'navy': ('#0e1729', '#e3e9f4', '#5b9bff'),
+        'black': ('#000000', '#e6e6e6', '#8e7cff'),
+    }
+
+    def _theme_colors(self):
+        """지금 앱 테마의 {bg, fg, ref}. 테마를 고른 적 없으면 dark_mode 로 라이트/다크."""
+        s = self.lib.settings
+        t = s.get('theme') or ('dark' if s.get('dark_mode') else 'light')
+        if t == 'custom':
+            c = self._clean_custom_theme(s.get('custom_theme'))
+            if c:
+                return {'bg': c['bg'], 'fg': c['text'], 'ref': c['accent']}
+            t = 'light'
+        bg, fg, ref = self._THEME_SEEDS.get(t, self._THEME_SEEDS['light'])
+        return {'bg': bg, 'fg': fg, 'ref': ref}
     _HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 
     @classmethod
@@ -322,6 +345,7 @@ class SystemRoutes:
         'web_cards_layout': 'any',
         'tour_done': None,       # v1.2.1 첫 실행 안내를 끝까지 보거나 건너뛰면 True
         'whatsnew_seen': 'any',  # v1.2.4 새 기능 안내를 본 버전 문자열
+        'show_help': None,       # v1.2.8 버튼 옆 ? 도움말 표시(기본 켬)
         'theme': _THEMES,        # 색 테마 — 저장하면 dark_mode 도 바탕에 맞춘다
         'custom_theme': 'theme_colors',
     }
@@ -345,6 +369,7 @@ class SystemRoutes:
             'search_sort': self._search_sort(),
             'search_synonyms': bool(s.get('search_synonyms', True)),
             'view_mode': 'split' if s.get('view_mode') == 'split' else 'interleave',
+            'show_help': bool(s.get('show_help', True)),
             'web_cards_layout': s.get('web_cards_layout'),
             'version': __version__,
             'repo_url': REPO_HOME_URL,
@@ -385,7 +410,7 @@ class SystemRoutes:
             self.lib.set_poll_interval(value)
         # 자막 창의 겉모습에 영향을 주는 설정이면 그 창에도 즉시 밀어준다.
         # (자막 창은 자체완결이라 설정 변경을 스스로 알 수 없다.)
-        if key in ('subtitle_preset', 'reading_font'):
+        if key in ('subtitle_preset', 'reading_font', 'theme', 'custom_theme'):
             self._broadcast_subtitle_style()
         return {'ok': True, 'value': value}
 

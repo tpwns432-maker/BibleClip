@@ -316,7 +316,10 @@
       if (card.type === "bible") {
         // v1.1.6: 카드별 대조(parallel) pill 제거 — 보기 방식은 전역 설정(view_mode:
         // 절별 대조 / 병렬 독서)으로 일원화. 역본 선택은 상단 칩바가 담당.
+        // 번호 = 연결 메뉴의 bible-N (원어 · 사전 · 영어공부 카드가 어느 본문을 따르는지 보이게).
+        const num = String(card.id || "").split("-").pop();
         return `<div class="card-hd">${grip}<span class="card-title" data-i18n="card.type.bible">${typeLabel("bible")}</span>` +
+          (/^\d+$/.test(num) ? `<span class="card-num" title="${esc(card.id)}">${num}</span>` : "") +
           `<span class="hd-mini hd-nav disabled" data-act="back" data-tip="이전 구절로" data-i18n-tip="card.tip.prevVerse">◀</span>` +
           `<span class="hd-mini hd-nav disabled" data-act="forward" data-tip="다음 구절로" data-i18n-tip="card.tip.nextVerse">▶</span>` +
           `<span class="card-hd-ctrls">` +
@@ -327,6 +330,7 @@
           `</span>` +
           `<span class="card-hd-spacer"></span>` +
           `<span class="card-lock" data-act="lock">${LOCK_OPEN}</span>` +
+          Help.q("card.bible") +
           `<span class="card-x" data-act="close" data-tip="카드 닫기" data-i18n-tip="card.tip.close">✕</span>` +
         `</div>`;
       }
@@ -343,6 +347,7 @@
             `<span class="hd-pill study-tip${card.tip ? " on" : ""}" data-act="study-tip" data-tip="낱말에 마우스를 올리면 원어 미리보기" data-i18n-tip="card.tip.studyTip">${esc(studyTipLabel(card.tip))}</span>` +
           `</span>` +
           `<span class="card-hd-spacer"></span>` +
+          Help.q("card.study") +
           `<span class="card-x" data-act="close" data-tip="카드 닫기" data-i18n-tip="card.tip.close">✕</span>` +
         `</div>`;
       }
@@ -362,6 +367,7 @@
           lexLangPill +
         `</span>` +
         `<span class="card-hd-spacer"></span>` +
+        Help.q("card." + card.type) +
         `<span class="card-x" data-act="close" data-tip="카드 닫기" data-i18n-tip="card.tip.close">✕</span>` +
       `</div>`;
     }

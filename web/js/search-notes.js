@@ -376,6 +376,10 @@
     });
     setSwitch($("opt-auto-update"), s.auto_update_check,
       (on) => api().set_app_setting("auto_update_check", on));
+    setSwitch($("opt-show-help"), s.show_help !== false, (on) => {
+      api().set_app_setting("show_help", on);
+      Help.setVisible(on);
+    });
 
     wireSettingsActions();
     m.hidden = false;
@@ -850,7 +854,23 @@
     toast(I18N.t("cart.added"));
   }
   function removeFromCart(i) { cart.splice(i, 1); pruneCartSel(); saveCart(); renderCart(); }
-  function clearCart() { cart = []; cartSel.clear(); saveCart(); renderCart(); }
+  // 비우기는 되돌릴 수 없어 두 번 눌러야 한다(설정 초기화와 같은 방식). 3초 지나면 원래대로.
+  let clearArmed = null;
+  function clearCart() {
+    const btn = $("cart-clear");
+    if (!clearArmed && cart.length) {
+      if (btn) { btn.textContent = I18N.t("cart.clearArm"); btn.classList.add("armed"); }
+      clearArmed = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    cart = []; cartSel.clear(); saveCart(); renderCart();
+  }
+  function disarmClear() {
+    clearTimeout(clearArmed); clearArmed = null;
+    const btn = $("cart-clear");
+    if (btn) { btn.textContent = I18N.t("cart.clear"); btn.classList.remove("armed"); }
+  }
 
   function renderCart() {
     const list = $("cart-list");
@@ -1577,6 +1597,7 @@
       });
       r.appendChild(lab);
       r.appendChild(seg);
+      r.dataset.helpRow = "fmt." + row.key;
       host.appendChild(r);
     });
     TOGGLE_ROWS.forEach((row) => {
@@ -1590,6 +1611,7 @@
       sw.innerHTML = `<span class="knob"></span>`;
       t.appendChild(lab);
       t.appendChild(sw);
+      t.dataset.helpRow = "fmt." + row.key;
       t.addEventListener("click", async () => {
         const next = !setState.format[row.key];
         setState.format[row.key] = next;
@@ -1615,6 +1637,7 @@
     csw.className = "switch" + (enabled ? " on" : "");
     csw.innerHTML = `<span class="knob"></span>`;
     ct.appendChild(clab); ct.appendChild(csw);
+    ct.dataset.helpRow = "fmt.custom";
     const inp = document.createElement("input");
     inp.type = "text";
     inp.className = "set-input";
@@ -1646,6 +1669,7 @@
     hint.textContent = I18N.t("fmt.customHint");
     wrap.appendChild(ct); wrap.appendChild(chipRow); wrap.appendChild(inp); wrap.appendChild(hint);
     host.appendChild(wrap);
+    Help.decorate(host);
     ct.addEventListener("click", async () => {
       const next = !setState.format.custom_format_enabled;
       setState.format.custom_format_enabled = next;

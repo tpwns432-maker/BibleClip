@@ -61,6 +61,7 @@
             : `<span class="hd-mini memo-icon" data-act="memo-folder" data-tip="메모 폴더 열기 · 바꾸기" data-i18n-tip="memo.tip.folder">${FOLDER}</span>`) +
         `</span>` +
         `<span class="card-hd-spacer"></span>` +
+        Help.q("card.memo") +
         `<span class="card-x" data-act="close" data-tip="카드 닫기" data-i18n-tip="card.tip.close">✕</span>` +
       `</div>`;
     }

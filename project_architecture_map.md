@@ -419,6 +419,11 @@ BibleClip Project/
 - 이벤트 위임: `wireContainer()` (클릭/스크롤/드래그/contextmenu/hover 단일 핸들러). **드래그 mouseup = 걸친 절 복사(기존) + 형광펜 팔레트(v1.1.12) 동시**, **`.hl-mark` 클릭 = 절 복사 대신 팔레트**(색 변경/지우기)
 - public: `{init, addCard, addCardWithLink, goToRef, primaryVersion, primaryBible, bibleCards, lexiconCards, bodyEl, linkedBibleFor, chapStepPrimary, chapStepActive, reloadAllBible, relabel, presentToggle, ensureInterlinearFor, decorateNotesFor:decorateNotes, snapshotAnchors, realignAnchors, **jumpContext**}` — `jumpContext()`(v1.1.14)는 `jumpTarget()`(goToRef 의 대상 선정 로직 분리)이 고른 카드의 `{book, chapter}`
 
+### help.js — 버튼 옆 ? 도움말 (IIFE `window.Help`, docs/HELP_CATALOG.md)
+- core.js 다음 · cards.js 앞에 로드. **버튼이 몰린 줄은 끝에 ? 하나 → 그 줄 설명을 묶어서**(GROUPS: main=위쪽 줄+레일+자막+단축키, controls, card.<type>, search, log, cart, notes, order), **설정 창 · 출력 설정은 줄마다 ? 하나**(set.* · fmt.<설정키> · fmt.custom). 붙이는 법: 정적 HTML `data-help-row="id"`(줄 끝에 붙음) · `data-help-at="id"`(그 자리가 ?) → `Help.decorate(root)`(boot 끝 · renderFormat 끝), 카드 머리말은 `Help.q("card."+type)` 를 ✕ 앞에. 클릭 · mousedown 을 **capture 단계에서 막아** 카드 끌기 · 설정 줄 토글이 안 일어난다. 풍선 `.help-pop`(바깥 클릭 · Esc · 스크롤 · 창 크기 변경에 닫힘).
+- 글 = locales `help.title.<g>` · `help.sec.<x>` · `help.item.<id>.n/.d`. **원고는 `tools/help_text.py`**(ko/en 함께) → 돌리면 locales 의 help.* 줄과 help.js 의 `/*GROUPS*/…/*END*/` 를 다시 쓴다(다른 키 · 빈 줄은 그대로). `tests/test_help.js` 가 화면의 ? 마다 ko · en 글이 있는지 본다.
+- 설정 `show_help`(DEFAULT_SETTINGS · `_APP_KEYS` · get_initial/get_app_settings, 기본 True) → `html.no-help` 로 숨김. 폰(`.platform-android`)은 숨김.
+
 ### tour.js — 첫 실행 안내 + 버전별 새 기능 안내 (IIFE `window.Tour`)
 - 첫 실행 안내 `STEPS`(1부 기본 · 2부 활용, 설정 `tour_done`). v1.2.4 **새 기능 안내** `WHATSNEW[버전] = [단계]`(part "new"): 업데이트한 사람(tour_done=True)에게 지금 버전 안내가 있고 `whatsnew_seen`(설정, get_initial)과 다르면 업데이트 내역 창이 닫힌 뒤 한 번 자동, 내역 창의 [새 기능 둘러보기](`update.whatsNewTour`)로도. 끝내면 `whatsnew_seen`=버전(첫 실행 안내를 끝내도 같이 — 같은 내용이 2부에 있음).
 - 단계 필드: `prepare()`(그리기 전 화면 맞추기 — 영어공부 카드 열기, `CardManager` 는 window 속성이 아니라 `typeof` 로 확인) · `wait:"study"`(＋ 영어공부 직접 누르기) · `interact`(막 `.tour-back` 을 뚫어 카드를 직접 만지게). public `{start, finish, maybeAutoStart, wire, startWhatsNew, hasWhatsNew}`
