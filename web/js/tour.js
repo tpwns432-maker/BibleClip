@@ -342,6 +342,21 @@ window.Tour = (() => {
     if (!document.querySelector('.mcard[data-type="memo"]') && typeof CardManager !== "undefined") CardManager.addCard("memo");
   };
   const WHATSNEW = {
+    "1.2.8": [
+      {
+        part: "new", needs: "help", target: ".topbar .help-q", side: "bottom",
+        title: "새 기능: ? 도움말",
+        body: "버튼이 무슨 일을 하는지 궁금하면 <b>?</b>를 눌러 보세요.<br>" +
+              "위쪽 줄 · 카드 머리말 · 검색 줄 · 서랍은 <b>줄 끝의 ? 하나</b>가 그 줄 버튼을 한꺼번에 설명하고, " +
+              "설정 창 · 출력 설정은 <b>항목 이름 옆 ?</b>가 그 항목을 설명합니다.<br>" +
+              "익숙해지면 <b>설정 › 화면 › 버튼 옆 ? 도움말 표시</b>로 끌 수 있어요.",
+        en: { title: "New: ? help",
+          body: "Wondering what a button does? Click <b>?</b>.<br>" +
+                "On the top bar, card headers, search bar and drawers, <b>one ? at the end of the row</b> explains all its buttons; " +
+                "in Settings and Output Settings, <b>the ? next to each item</b> explains that item.<br>" +
+                "Once you know your way around, turn them off in <b>Settings › Appearance › Show ? help next to buttons</b>." },
+      },
+    ],
     "1.2.6": [
       {
         part: "new", needs: "memo",
@@ -752,7 +767,10 @@ window.Tour = (() => {
   }
   const hasWhatsNew = (v) => !!WHATSNEW[v || state.appVersion];
   // needs: 그 기능이 없는 곳(메모 = 웹 · 안드로이드)에선 단계를 건너뛰고, 남은 단계의 제목은 alone 으로.
-  const featureOk = { memo: () => !!(window.BC && BC.Memo && BC.Memo.available()) };
+  const featureOk = {
+    memo: () => !!(window.BC && BC.Memo && BC.Memo.available()),
+    help: () => { const q = document.querySelector(".topbar .help-q"); return !!(q && q.offsetParent); },  // 폰 · 끈 사람은 건너뜀
+  };
   function startWhatsNew(v) {
     const all = WHATSNEW[v || state.appVersion];
     if (!all) return;
