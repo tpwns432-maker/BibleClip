@@ -1363,9 +1363,16 @@ html[data-theme="dark"] .note-modal-back { background: rgba(0,0,0,.55); }
 }
 .help-q:hover, .help-q.on { color: var(--accent); border-color: var(--accent); }
 .help-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.set-row > .help-q, .set-toggle > .help-q, .modal-actions > .help-q,
-.set-custom-fmt .set-toggle > .help-q { margin-left: auto; }
-.set-toggle > .help-q { margin-left: 0; }
+/* 설정 · 출력 설정: ? 는 항목 이름 바로 옆. help.js 가 이름과 ? 를 .set-label-wrap 에
+   묶는다 — 묶음 폭은 원래 이름 칸 폭 + ? 라서 오른쪽 버튼 줄의 세로 정렬은 그대로. */
+.set-label-wrap { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.set-row > .set-label-wrap { flex: 0 0 106px; }
+.set-group .set-row > .set-label-wrap { flex: 0 0 92px; }
+.set-row > .set-label-wrap > .set-label { width: auto; flex: 0 1 auto; }
+.set-toggle > .set-label-wrap { flex: 1; }
+.set-toggle > .set-label-wrap > .set-label { flex: 0 1 auto; }
+.set-head-title, .set-group-h.has-help { display: inline-flex; align-items: center; gap: 6px; }
+.set-group-h .help-q { text-transform: none; letter-spacing: 0; }
 .drawer-head-end { display: flex; align-items: center; gap: 10px; }
 html.no-help .help-q, .platform-android .help-q { display: none !important; }
 .platform-android #opt-show-help { display: none; }

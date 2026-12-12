@@ -130,8 +130,8 @@
       </section>
       <section class="card set-card">
         <div class="card-head set-head">
-          <span data-i18n="setview.orderHead">출력 순서 · 복사에 사용할 역본</span>
-          <span class="set-head-acts" data-help-row="order">
+          <span class="set-head-title"><span data-i18n="setview.orderHead">출력 순서 · 복사에 사용할 역본</span><span data-help-at="order"></span></span>
+          <span class="set-head-acts">
             <button class="set-mini accent" id="db-add" title="성경 파일(.SQLite3 · .zip)을 골라 추가" data-i18n-title="setview.dbAddTitle" data-i18n="setview.dbAdd">＋ 성경 파일 추가…</button>
             <button class="set-mini" id="db-folder" title="추가한 성경 파일이 있는 폴더" data-i18n-title="setview.dbFolderTitle" data-i18n="setview.dbFolder">성경 폴더 열기</button>
             <button class="set-mini" id="db-refresh" title="폴더에 성경 파일을 직접 넣거나 지운 뒤 눌러 목록에 반영" data-i18n-title="setview.dbRefreshTitle" data-i18n="setview.dbRefresh">성경 목록 다시 읽기</button>
@@ -379,12 +379,12 @@
       </div>
 
       <div class="set-group">
-        <div class="set-group-h" data-i18n="modal.grpInfo">정보 · 관리</div>
+        <div class="set-group-h has-help"><span data-i18n="modal.grpInfo">정보 · 관리</span><span data-help-at="set.info"></span></div>
         <div class="set-row info-row">
           <span class="set-label" data-i18n="modal.versionLabel">버전</span>
           <span class="set-info" id="set-version">—</span>
         </div>
-        <div class="modal-actions" data-help-row="set.info">
+        <div class="modal-actions">
           <button class="btn" id="act-data-folder" data-i18n="modal.actDataFolder">데이터 폴더 열기</button>
           <button class="btn" id="act-github" data-i18n="modal.actGithub">GitHub 열기</button>
           <button class="btn danger" id="act-reset" data-i18n="modal.actReset">설정 초기화</button>

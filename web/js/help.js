@@ -173,8 +173,20 @@ const Help = (() => {
   function decorate(root) {
     const r = root || document;
     r.querySelectorAll("[data-help-row]").forEach((el) => {
-      if (el.querySelector(":scope > .help-q")) return;
-      el.insertAdjacentHTML("beforeend", q(el.getAttribute("data-help-row")));
+      if (el.querySelector(".help-q")) return;
+      const id = el.getAttribute("data-help-row");
+      // 설정 · 출력 설정 줄: ? 는 항목 이름 바로 옆. 이름 칸(data-i18n)은 언어 전환 때
+      // 글자를 통째로 갈아 끼우므로 그 안이 아니라 둘을 묶은 칸에 나란히 둔다.
+      const lab = el.querySelector(":scope > .set-label");
+      if (lab) {
+        const wrap = document.createElement("span");
+        wrap.className = "set-label-wrap";
+        lab.replaceWith(wrap);
+        wrap.appendChild(lab);
+        wrap.insertAdjacentHTML("beforeend", q(id));
+        return;
+      }
+      el.insertAdjacentHTML("beforeend", q(id));
     });
     r.querySelectorAll("[data-help-at]").forEach((el) => { el.outerHTML = q(el.getAttribute("data-help-at")); });
   }
