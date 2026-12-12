@@ -10,7 +10,10 @@ Nothing here imports webview or tkinter, so the swap mechanics can be tested
 headlessly by running the generated .bat against a throwaway directory.
 """
 import os
+import sys
+import stat
 import zipfile
+import subprocess
 import urllib.request
 
 from bibleclip.update import urlopen_resilient
@@ -39,14 +42,58 @@ def download_file(url, dest, on_progress=None, timeout=30):
     return dest
 
 
+def extract_zip(zip_path, dest):
+    """Unpack a release zip keeping Unix modes and symlinks.
+
+    The macOS zip holds a signed .app: its main binary needs the executable
+    bit and Python.framework is full of symlinks. ``ZipFile.extractall`` drops
+    both, so the updated app would not launch and failed the code-signature
+    check (reported on 1.2.6). On macOS ``ditto -x -k`` unpacks it exactly like
+    Finder; if that is unavailable or fails, fall back to a zipfile extraction
+    that restores modes and symlinks itself."""
+    if sys.platform == 'darwin':
+        try:
+            subprocess.run(['/usr/bin/ditto', '-x', '-k', zip_path, dest],
+                           check=True, capture_output=True, timeout=600)
+            return
+        except Exception:
+            pass
+    with zipfile.ZipFile(zip_path) as zf:
+        _extract_preserving(zf, dest)
+
+
+def _extract_preserving(zf, dest):
+    root = os.path.realpath(dest)
+    for info in zf.infolist():
+        mode = info.external_attr >> 16
+        if stat.S_ISLNK(mode) and os.name == 'posix':
+            target = zf.read(info).decode('utf-8')
+            path = os.path.realpath(os.path.join(dest, info.filename.rstrip('/')))
+            pointed = os.path.realpath(os.path.join(os.path.dirname(path), target))
+            if not (path.startswith(root + os.sep) and
+                    (pointed == root or pointed.startswith(root + os.sep))):
+                continue        # never link out of the extract folder
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            if os.path.lexists(path):
+                os.remove(path)
+            os.symlink(target, path)
+            continue
+        out = zf.extract(info, dest)
+        perm = stat.S_IMODE(mode)
+        if perm and not info.is_dir():
+            try:
+                os.chmod(out, perm)
+            except OSError:
+                pass
+
+
 def stage_payload(zip_path, extract_dir, payload_name):
     """Extract ``zip_path`` into ``extract_dir`` and return the directory that
     actually contains ``payload_name`` (handles a single wrapping folder, e.g.
     a zip whose top level is ``BibleClipWeb/``). Raises if the payload is
     missing."""
     os.makedirs(extract_dir, exist_ok=True)
-    with zipfile.ZipFile(zip_path) as zf:
-        zf.extractall(extract_dir)
+    extract_zip(zip_path, extract_dir)
 
     def has_payload(d):
         return os.path.exists(os.path.join(d, payload_name))
@@ -125,8 +172,13 @@ def write_mac_sh(sh_path, src_dir, app_dst, pid, data_names=()):
         f'PID={pid}',
         'for i in $(seq 1 60); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done',
         'sleep 1',
-        f'rm -rf "{app_dst}"',
-        f'ditto "{new_app}" "{app_dst}"',
+        # copy beside the old app first: if the copy fails, the old app stays
+        f'rm -rf "{app_dst}.new"',
+        f'if ditto "{new_app}" "{app_dst}.new"; then',
+        f'  rm -rf "{app_dst}" && mv "{app_dst}.new" "{app_dst}"',
+        'else',
+        f'  rm -rf "{app_dst}.new"',
+        'fi',
         f'open "{app_dst}"',
         'rm -- "$0"',
     ]
