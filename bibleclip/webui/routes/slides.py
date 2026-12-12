@@ -172,8 +172,11 @@ class SlideRoutes:
                 if f.get('family') == family:
                     file = f.get('file') or ''
                     break
+        preset = self.lib.settings.get('subtitle_preset') or 'green'
         return {
-            'preset': self.lib.settings.get('subtitle_preset') or 'green',
+            'preset': preset,
+            # '앱 테마' = 메인 창에서 고른 색 테마 그대로(OS 밝기가 아니라).
+            'colors': self._theme_colors() if preset == 'theme' else None,
             'font_family': family,
             'font_file': file,
         }

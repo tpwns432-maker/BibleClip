@@ -375,6 +375,7 @@ window.BC = window.BC || {};
     state.theme = Theme.fromSettings(init.theme, init.dark_mode);
     if (state.theme === "custom" && !state.customTheme) state.theme = init.dark_mode ? "dark" : "light";
     Theme.apply(state.theme, state.customTheme);
+    Help.setVisible(init.show_help !== false);   // 버튼 옆 ? 도움말(설정 › 화면)
     state.fontSize = init.font_size || 11;
     applyFontScale();
     bootReadingFont(init.reading_font || "");   // inject+apply saved custom reading font
@@ -418,6 +419,7 @@ window.BC = window.BC || {};
     wireReadingFontMenu();
     wireSubtitleToggle();
     wireAliasManager();
+    Help.decorate();   // 정적 줄(위쪽 줄 · 도구 줄 · 설정 창 · 서랍) 끝에 ?
     if (init.auto_update_check) checkUpdate(true); // silent startup check
     maybePatchModal(); // first-run-after-update patch notes (Phase 4)
     Tour.wire();

@@ -42,10 +42,6 @@
       <!-- notebook -->
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4a2 2 0 0 1 2-2h11a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2z"/><path d="M9 2v20"/><path d="M12.5 8H16M12.5 12H16"/></svg>
     </div>
-    <div class="nav-icon" title="역본 순서" aria-label="역본 순서" data-i18n-title="nav.order" data-i18n-aria="nav.order">
-      <!-- list -->
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
-    </div>
     <div class="nav-icon" id="subtitle-toggle" title="자막 창 열기" aria-label="자막 창 열기" data-i18n-title="subtitle.open" data-i18n-aria="subtitle.open">
       <!-- projector / screen -->
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9h10"/><path d="M7 12.5h6"/></svg>
@@ -69,7 +65,7 @@
   <div class="main">
 
     <!-- Top bar -->
-    <header class="topbar">
+    <header class="topbar" data-help-row="main">
       <span class="brand">BibleClip</span>
       <span class="ver" id="app-ver">v1.2.7</span>
       <span class="spacer"></span>
@@ -93,7 +89,7 @@
     <div class="controls">
       <!-- Viewer-only controls; hidden on the 출력 설정 / 검색 views (switched
            via the left rail icons). -->
-      <span class="viewer-controls" id="viewer-controls">
+      <span class="viewer-controls" id="viewer-controls" data-help-row="controls">
         <!-- Global version chips (first = primary; drag to reorder). Clicking ✕
              removes that version; ＋ adds one. All bible cards show these versions. -->
         <span class="ver-chips" id="ver-chips"></span>
@@ -127,19 +123,18 @@
          would put on the clipboard. -->
     <div class="settings-view" id="settings-view" hidden>
       <section class="card set-card">
-        <div class="card-head" data-i18n="setview.formatHead">표기 설정 · 한국어 역본</div>
+        <div class="card-head" data-i18n="setview.formatHead">표기 설정</div>
         <div class="card-body">
-          <p class="set-note" data-i18n="setview.formatNote">※ 영어 역본(ESV/NKJV 등)은 항상 영어식+하이픈으로 출력됩니다.</p>
           <div id="set-format"></div>
         </div>
       </section>
       <section class="card set-card">
         <div class="card-head set-head">
           <span data-i18n="setview.orderHead">출력 순서 · 복사에 사용할 역본</span>
-          <span class="set-head-acts">
+          <span class="set-head-acts" data-help-row="order">
             <button class="set-mini accent" id="db-add" title="성경 파일(.SQLite3 · .zip)을 골라 추가" data-i18n-title="setview.dbAddTitle" data-i18n="setview.dbAdd">＋ 성경 파일 추가…</button>
             <button class="set-mini" id="db-folder" title="추가한 성경 파일이 있는 폴더" data-i18n-title="setview.dbFolderTitle" data-i18n="setview.dbFolder">성경 폴더 열기</button>
-            <button class="set-mini" id="db-refresh" title="bible_versions 폴더 다시 스캔" data-i18n-title="setview.dbRefreshTitle" data-i18n="setview.dbRefresh">DB 새로고침</button>
+            <button class="set-mini" id="db-refresh" title="폴더에 성경 파일을 직접 넣거나 지운 뒤 눌러 목록에 반영" data-i18n-title="setview.dbRefreshTitle" data-i18n="setview.dbRefresh">성경 목록 다시 읽기</button>
           </span>
         </div>
         <div class="card-body" id="set-order"></div>
@@ -152,7 +147,7 @@
 
     <!-- Search view (rail 검색 아이콘; 클립보드 #키워드 캡처 시 자동 표시). -->
     <div class="search-view" id="search-view" hidden>
-      <div class="search-bar">
+      <div class="search-bar" data-help-row="search">
         <input type="text" id="search-input" class="search-input" autocomplete="off"
                placeholder="검색어 · 구절 · 원어코드  (예: 사랑 / 창 1:1 / H7225)"
                data-i18n-placeholder="search.placeholder">
@@ -191,7 +186,8 @@
   <aside class="drawer" id="log-drawer" hidden>
     <div class="drawer-head">
       <span data-i18n="drawer.logHead">클립보드 로그</span>
-      <span class="drawer-close" id="log-close" title="닫기" data-i18n-title="common.close">✕</span>
+      <span class="drawer-head-end"><span data-help-at="log"></span>
+      <span class="drawer-close" id="log-close" title="닫기" data-i18n-title="common.close">✕</span></span>
     </div>
     <div class="drawer-body" id="log-list">
       <div class="log-empty" data-i18n="drawer.logEmpty">모니터링 중 인식한 구절이 여기에 쌓입니다.</div>
@@ -207,11 +203,12 @@
       <span class="cart-head-actions">
         <span class="drawer-mini" id="cart-popout" title="새 창으로 열기" data-i18n="cart.popout" data-i18n-title="cart.popout">새 창</span>
         <span class="drawer-mini" id="cart-clear" title="비우기" data-i18n="cart.clear" data-i18n-title="cart.clear">비우기</span>
+        <span data-help-at="cart"></span>
         <span class="drawer-close" id="cart-close" title="닫기" data-i18n-title="common.close">✕</span>
       </span>
     </div>
     <div class="drawer-body" id="cart-list">
-      <div class="log-empty" data-i18n="cart.empty">담은 성구가 여기에 쌓입니다. 검색 결과나 활동 로그에서 ＋ 로 추가하세요.</div>
+      <div class="log-empty" data-i18n="cart.empty">담은 성구가 여기에 쌓입니다. 검색 결과나 클립보드 로그에서 ＋ 로 추가하세요.</div>
     </div>
     <!-- 일괄 추출: 전체 또는 체크된 성구만 현재 출력 포맷으로 클립보드에 내보낸다. -->
     <div class="cart-foot" id="cart-foot" hidden>
@@ -231,6 +228,7 @@
       <span data-i18n="notes.title">묵상 노트 모아보기</span>
       <span class="cart-head-actions">
         <span class="drawer-mini" id="notes-reload" title="새로고침" data-i18n="notes.reload" data-i18n-title="notes.reload">새로고침</span>
+        <span data-help-at="notes"></span>
         <span class="drawer-close" id="notes-close" title="닫기" data-i18n-title="common.close">✕</span>
       </span>
     </div>
@@ -260,7 +258,7 @@
     <div class="modal-body">
       <div class="set-group">
         <div class="set-group-h" data-i18n="modal.grpLang">언어</div>
-        <div class="set-row">
+        <div class="set-row" data-help-row="set.uiLang">
           <span class="set-label" data-i18n="modal.uiLangLabel">표시 언어</span>
           <!-- 표시 언어는 각 언어 자기 표기로 둔다(번역 안 함) — 관례. -->
           <div class="seg" id="opt-ui-lang">
@@ -273,7 +271,7 @@
       <!-- 색 테마 (docs/CUSTOM_THEME_PLAN.md). 견본은 JS(theme.js 기준 색)가 그린다. -->
       <div class="set-group">
         <div class="set-group-h" data-i18n="modal.grpLook">화면</div>
-        <div class="set-row">
+        <div class="set-row" data-help-row="set.theme">
           <span class="set-label" data-i18n="modal.themeLabel">테마</span>
           <div class="theme-swatches" id="opt-theme"></div>
         </div>
@@ -300,17 +298,21 @@
           <p class="set-note theme-warn" id="theme-warn" hidden></p>
         </div>
         <p class="set-note" id="theme-note" data-i18n="modal.themeNote">☀/🌙 버튼은 라이트와 다크만 오갑니다. 직접 만든 색은 지워지지 않습니다.</p>
+        <div class="set-toggle" id="opt-show-help" data-help-row="set.showHelp">
+          <span class="set-label" data-i18n="modal.showHelp">버튼 옆 ? 도움말 표시</span>
+          <span class="switch"><span class="knob"></span></span>
+        </div>
       </div>
 
       <div class="set-group">
         <div class="set-group-h" data-i18n="modal.grpReading">읽기</div>
-        <div class="set-row">
+        <div class="set-row" data-help-row="set.font">
           <span class="set-label" data-i18n="modal.readingFont">읽기 글꼴</span>
           <!-- 선택된 family 이름은 JS가 채움(데이터-i18n 미부착 — 언어전환이 family명을 덮지 않도록). -->
           <span class="pill dropdown" id="opt-reading-font">기본</span>
         </div>
         <p class="set-note" data-i18n-html="modal.readingFontNote">데이터 폴더의 <b>fonts</b> 폴더에 .ttf/.otf 글꼴을 넣으면 목록에 나타납니다.</p>
-        <div class="set-row">
+        <div class="set-row" data-help-row="set.viewMode">
           <span class="set-label" data-i18n="modal.viewModeLabel">본문 보기</span>
           <div class="seg" id="opt-view-mode">
             <div class="opt" data-val="interleave" data-i18n="modal.viewModeInterleave">절별 대조</div>
@@ -318,7 +320,7 @@
           </div>
         </div>
         <p class="set-note" data-i18n="modal.viewModeNote">여러 역본을 선택했을 때 한 카드에 절마다 겹쳐 볼지(절별 대조), 역본별 좌우 컬럼으로 나눠 볼지(병렬 독서) 정합니다.</p>
-        <div class="set-row">
+        <div class="set-row" data-help-row="set.subtitle">
           <span class="set-label" data-i18n="modal.subtitlePreset">자막 배색</span>
           <div class="seg" id="opt-subtitle-preset">
             <div class="opt" data-val="green" data-i18n="modal.presetGreen">연둣빛</div>
@@ -333,7 +335,7 @@
 
       <div class="set-group">
         <div class="set-group-h" data-i18n="modal.grpClipboard">클립보드</div>
-        <div class="set-row">
+        <div class="set-row" data-help-row="set.poll">
           <span class="set-label" data-i18n="modal.pollLabel">확인 간격</span>
           <div class="seg" id="opt-poll">
             <div class="opt" data-val="0.25" data-i18n="modal.pollFast">빠름 · 0.25초</div>
@@ -349,7 +351,7 @@
 
       <div class="set-group">
         <div class="set-group-h" data-i18n="modal.grpRef">참조 입력</div>
-        <div class="set-row">
+        <div class="set-row" data-help-row="set.alias">
           <span class="set-label" data-i18n="modal.aliasLabel">사용자 약칭</span>
           <button class="btn" id="act-alias" data-i18n="alias.manage">약칭 관리</button>
         </div>
@@ -358,19 +360,19 @@
 
       <div class="set-group">
         <div class="set-group-h" data-i18n="modal.grpSearch">검색 · 업데이트</div>
-        <div class="set-toggle" id="opt-search-nav">
+        <div class="set-toggle" id="opt-search-nav" data-help-row="set.searchNav">
           <span class="set-label" data-i18n="modal.searchNav">검색 결과 클릭 시 본문으로 이동</span>
           <span class="switch"><span class="knob"></span></span>
         </div>
-        <div class="set-toggle" id="opt-auto-copy">
-          <span class="set-label" data-i18n="modal.autoCopy">검색 시 최고 점수 결과 자동 복사 (클립보드 + 활동 로그)</span>
+        <div class="set-toggle" id="opt-auto-copy" data-help-row="set.autoCopy">
+          <span class="set-label" data-i18n="modal.autoCopy">검색 시 최고 점수 결과 자동 복사 (클립보드 로그에도 남김)</span>
           <span class="switch"><span class="knob"></span></span>
         </div>
-        <div class="set-toggle" id="opt-search-syn">
+        <div class="set-toggle" id="opt-search-syn" data-help-row="set.syn">
           <span class="set-label" data-i18n="modal.searchSyn">유의어 확장 검색 (고어↔현대어: 이집트↔애굽, 자비↔긍휼)</span>
           <span class="switch"><span class="knob"></span></span>
         </div>
-        <div class="set-toggle" id="opt-auto-update">
+        <div class="set-toggle" id="opt-auto-update" data-help-row="set.autoUpdate">
           <span class="set-label" data-i18n="modal.autoUpdate">시작 시 자동으로 업데이트 확인</span>
           <span class="switch"><span class="knob"></span></span>
         </div>
@@ -382,7 +384,7 @@
           <span class="set-label" data-i18n="modal.versionLabel">버전</span>
           <span class="set-info" id="set-version">—</span>
         </div>
-        <div class="modal-actions">
+        <div class="modal-actions" data-help-row="set.info">
           <button class="btn" id="act-data-folder" data-i18n="modal.actDataFolder">데이터 폴더 열기</button>
           <button class="btn" id="act-github" data-i18n="modal.actGithub">GitHub 열기</button>
           <button class="btn danger" id="act-reset" data-i18n="modal.actReset">설정 초기화</button>
@@ -422,6 +424,7 @@
 <script src="js/i18n.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/core.js"></script>
+<script src="js/help.js"></script>
 <script src="js/tour.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/memo.js"></script>

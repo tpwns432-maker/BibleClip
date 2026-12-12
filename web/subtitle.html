@@ -23,11 +23,9 @@
   body[data-preset="navy"]  { --bg: #16233d; --fg: #e8eefc; --ref: #93a9d6; }
   body[data-preset="black"] { --bg: #000000; --fg: #ffffff; --ref: #b9b9b9; }
   body[data-preset="white"] { --bg: #ffffff; --fg: #16181d; --ref: #6a6a72; }
-  /* 'theme' = 이 창이 뜬 OS 테마를 따른다(앱 테마와 결이 같도록 보라 계열 액센트). */
+  /* 'theme' = 앱에서 고른 색 테마. 실제 색은 백엔드가 colors 로 보내 인라인으로 덮는다
+     (아래 값은 colors 가 없을 때의 라이트 기본). */
   body[data-preset="theme"] { --bg: #faf9fc; --fg: #241d33; --ref: #6d4dff; }
-  @media (prefers-color-scheme: dark) {
-    body[data-preset="theme"] { --bg: #0f0b1a; --fg: #ece9f5; --ref: #9a86ff; }
-  }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -159,6 +157,11 @@
   window.applySubtitleStyle = function (st) {
     if (!st) return;
     document.body.setAttribute("data-preset", st.preset || "green");
+    var c = st.preset === "theme" && st.colors;
+    ["bg", "fg", "ref"].forEach(function (k) {
+      if (c && /^#[0-9a-f]{6}$/i.test(c[k] || "")) document.body.style.setProperty("--" + k, c[k]);
+      else document.body.style.removeProperty("--" + k);
+    });
     if (st.font_family && st.font_file) applyFont(st.font_family, st.font_file);
     else { document.body.style.removeProperty("--subtitle-font"); redraw(); }
   };

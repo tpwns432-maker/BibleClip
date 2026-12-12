@@ -1351,3 +1351,55 @@ html[data-theme="dark"] .note-modal-back { background: rgba(0,0,0,.55); }
 .memo-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .memo-name.untitled { color: var(--text-dim); }
 .memo-status[data-s="fail"] { color: #d9534f; font-weight: 700; }
+
+/* ---- 버튼 옆 ? 도움말 (web/js/help.js · docs/HELP_CATALOG.md) ----
+   버튼이 몰린 줄은 끝에 ? 하나, 설정 줄은 줄 끝(오른쪽)에 하나. 작고 흐리게 — 눌러야 할 때만 눈에 띄게. */
+.help-q {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; border-radius: 50%;
+  border: 1px solid var(--pill-border); background: transparent;
+  color: var(--text-dim); font-size: 10.5px; font-weight: 800; line-height: 1;
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.help-q:hover, .help-q.on { color: var(--accent); border-color: var(--accent); }
+.help-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.set-row > .help-q, .set-toggle > .help-q, .modal-actions > .help-q,
+.set-custom-fmt .set-toggle > .help-q { margin-left: auto; }
+.set-toggle > .help-q { margin-left: 0; }
+.drawer-head-end { display: flex; align-items: center; gap: 10px; }
+html.no-help .help-q, .platform-android .help-q { display: none !important; }
+.platform-android #opt-show-help { display: none; }
+
+.help-pop {
+  position: fixed; z-index: 1300;
+  width: min(340px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto;
+  padding: 12px 14px; border-radius: 12px;
+  background: var(--card-bg); color: var(--text);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+  font-size: 12.5px; line-height: 1.6; text-align: left;
+  letter-spacing: 0; text-transform: none; font-weight: 400; cursor: default;
+}
+.help-pop.group { width: min(400px, calc(100vw - 16px)); }
+.help-pop .hp-title { font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
+.help-pop .hp-sec {
+  font-size: 11px; font-weight: 800; color: var(--accent-text, var(--accent));
+  margin: 12px 0 2px; padding-top: 8px; border-top: 1px solid var(--hairline);
+}
+.help-pop .hp-title + .hp-sec { margin-top: 6px; padding-top: 0; border-top: none; }
+.help-pop .hp-item { margin: 7px 0; }
+.help-pop .hp-n { font-weight: 700; }
+.help-pop .hp-d { color: var(--text-muted); }
+
+/* 본문 카드 번호 — 연결 메뉴의 bible-N 과 같은 숫자 */
+.card-num {
+  flex: 0 0 auto; margin-left: -3px;
+  font-size: 10.5px; font-weight: 800; color: var(--text-dim);
+  padding: 0 5px; border-radius: 6px; border: 1px solid var(--pill-border);
+}
+/* 장바구니 비우기 — 한 번 누르면 '한 번 더 누르면 비움' */
+#cart-clear.armed { color: #D6456A; border-color: #E2607A; }
+/* 좁은 카드: 머리말이 넘치면 겹치지 말고 다음 줄로(오른쪽 끝 묶음 = 자물쇠 · ? · ✕ 는 오른쪽에). */
+.card-hd { flex-wrap: wrap; row-gap: 6px; }
+.card-hd-ctrls { flex-wrap: wrap; row-gap: 5px; }
+.card-hd-spacer + * { margin-left: auto; }
