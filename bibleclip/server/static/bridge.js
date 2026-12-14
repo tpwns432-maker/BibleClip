@@ -560,7 +560,15 @@
   });
   document.addEventListener("DOMContentLoaded", addPartnerSetting);
 
+  // ? 도움말(web/js/help.js): 웹판에서 숨긴 버튼(web.css)의 설명은 묶음 풍선에서 뺀다.
+  const WEB_NO_HELP = [
+    "t.monitor", "r.log", "r.cart", "r.subtitle", "r.tour",
+    "top.monitor", "top.status", "top.update", "top.install", "top.releases", "top.skip", "top.close", "top.whatsnew", "top.forced",
+    "sub.flip", "sub.f9", "k.f9", "ctl.memo",
+  ];
+
   document.addEventListener("DOMContentLoaded", function () {
+    if (typeof Help !== "undefined" && Help.hide) Help.hide(WEB_NO_HELP);
     goFromHash();
     webSearchHint();
     if (PHONE) phoneExtras();
