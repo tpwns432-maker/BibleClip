@@ -46,6 +46,7 @@ class Bridge(
     private val worker = Executors.newSingleThreadExecutor()
     private val unknown = mutableSetOf<String>()
     private val lib: Library get() = app.library
+    private val updater by lazy { Updater(app, web) }
 
     @JavascriptInterface
     fun call(method: String, argsJson: String, id: Int) {
@@ -148,6 +149,11 @@ class Bridge(
                 ok(true)
             }
         }
+        // 앱 안 업데이트 (routes/system.py 와 같은 이름 · 모양) — Updater.kt
+        "check_update" -> updater.check()
+        "install_update" -> updater.install()
+        "open_releases_page" -> updater.openPage()
+        "skip_update" -> save("skip_update_version", a.optString(0))
         "voice_input" -> voiceInput(a.optString(0, "ko-KR"), a.optString(1, ""))
         "refresh_databases" -> JSONObject().put("added", JSONArray(app.scanBibles())).put("versions", versions())
         "note_position" -> {
@@ -184,7 +190,7 @@ class Bridge(
             .put("theme", s.str("theme", "").takeIf { it in THEMES } ?: "")
             .put("custom_theme", cleanCustomTheme(s["custom_theme"]) ?: JSONObject.NULL)
             .put("font_size", (s["viewer_font_size"] as? Number)?.toInt() ?: 11)
-            .put("auto_update_check", false)
+            .put("auto_update_check", s.truthy("auto_update_check", true))
             .put("lex_lang", if (s.str("lex_lang", "ko") == "en") "en" else "ko")
             .put("ui_lang", s.str("ui_lang", "ko").ifEmpty { "ko" })
             .put("reading_font", s.str("reading_font", ""))
@@ -411,6 +417,7 @@ class Bridge(
             "search_click_navigates" to null,
             "auto_copy_top_result" to null,
             "search_synonyms" to null,
+            "auto_update_check" to null,
             "search_sort" to SEARCH_SORTS,
             "tour_done" to null,
             "lex_lang" to setOf("ko", "en"),

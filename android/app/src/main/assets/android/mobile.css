@@ -94,9 +94,15 @@
 /* The desktop focus ring would draw a box around the whole screen. */
 .mcard.active { border-color: var(--card-border); box-shadow: none; }
 
+/* ---- 앱 안 업데이트(Updater.kt): 설정 창 버튼 + 좁은 화면용 알림 띠 ---- */
+#act-update { display: inline-flex; }
+.update-banner { flex-wrap: wrap; margin: 0 10px 8px; gap: 8px; }
+.update-banner .ub-text { flex: 1 1 100%; }
+.update-banner .ub-actions { flex-wrap: wrap; }
+
 /* ---- Things that do nothing on a phone ---- */
 #monitor-btn, #status-badge,          /* 클립보드 감시 — 글자 선택 메뉴로 대체 */
-#update-btn, #update-banner,          /* 업데이트는 새 APK 로 */
+#update-btn,                          /* 위쪽 줄은 없다 — 설정 창의 [업데이트 확인](#act-update) */
 #add-inter, #add-lex, #add-study,     /* 원어·사전·영한 자료가 안드로이드에 없다 */
 .rail #log-toggle,                    /* 감시 기록 */
 .rail #tour-help,                     /* 데스크톱 안내 투어 */
