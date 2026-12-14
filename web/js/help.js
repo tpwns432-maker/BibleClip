@@ -158,6 +158,7 @@ const Help = (() => {
   }/*END*/;
 
   let pop = null;      // 열린 풍선
+  const hidden = new Set();   // 이 화면에 없는 버튼의 항목 id(웹판 bridge.js 가 hide 로 알려 준다)
   let anchor = null;   // 그 풍선을 연 ?
 
   const t = (k) => I18N.t(k);
@@ -200,8 +201,11 @@ const Help = (() => {
     const g = GROUPS[id];
     if (!g) return `<div class="hp-title">${html(t(`help.item.${id}.n`))}</div>` +
       `<div class="hp-d">${html(t(`help.item.${id}.d`)).replace(/\n/g, "<br>")}</div>`;
+    // 숨긴 항목은 빼고, 항목이 하나도 안 남은 소제목(#…)도 뺀다.
+    const list = g.filter((i) => !hidden.has(i))
+      .filter((i, n, a) => i[0] !== "#" || (a[n + 1] && a[n + 1][0] !== "#"));
     return `<div class="hp-title">${html(t(`help.title.${id}`))}</div>` +
-      g.map((i) => i[0] === "#" ? `<div class="hp-sec">${html(t(`help.sec.${i.slice(1)}`))}</div>` : itemHTML(i)).join("");
+      list.map((i) => i[0] === "#" ? `<div class="hp-sec">${html(t(`help.sec.${i.slice(1)}`))}</div>` : itemHTML(i)).join("");
   }
 
   function close() {
@@ -255,5 +259,8 @@ const Help = (() => {
     if (!on) close();
   }
 
-  return { q, decorate, close, setVisible, GROUPS };
+  /** 이 화면에 없는 버튼의 설명을 묶음 풍선에서 뺀다(예: 웹판의 모니터링 · 장바구니). */
+  function hide(ids) { (ids || []).forEach((i) => hidden.add(i)); close(); }
+
+  return { q, decorate, close, setVisible, hide, GROUPS };
 })();
