@@ -18,6 +18,7 @@ class BibleDB:
         self._search_index = None   # built lazily on first search
         self._inverted_index = None  # {원형토큰: set((b,c,v))}, lazy (v1.0.5 스마트 검색)
         self._verse_tokens = None    # {(b,c,v): [원형토큰...]}, 스코어링용 (역색인과 함께 빌드)
+        self._verse_words = None     # {(b,c,v): [원래 모양 낱말...]}, 정확한 낱말("간과") 검색용
         self._bm25_stats = None      # (절 수 N, 평균 절 길이 avgdl) — BM25 정규화용, lazy
         self._load_info()
         self._load_books()
@@ -97,17 +98,21 @@ class BibleDB:
             return
         idx = {}
         vtoks = {}
+        vwords = {}
         cur = self.conn.cursor()
         cur.execute("SELECT book_number, chapter, verse, text FROM verses "
                     "ORDER BY book_number, chapter, verse")
         for b, c, v, t in cur.fetchall():
             addr = (b, c, v)
-            toks = korean.tokenize(clean_text(t))
+            clean = clean_text(t)
+            toks = korean.tokenize(clean)
             vtoks[addr] = toks
+            vwords[addr] = korean.words(clean)
             for tok in toks:
                 idx.setdefault(tok, set()).add(addr)
         self._inverted_index = idx
         self._verse_tokens = vtoks
+        self._verse_words = vwords
 
     def inverted_index(self):
         """The {원형토큰 -> set((b,c,v))} index, building it on first access."""
@@ -198,34 +203,41 @@ class BibleDB:
                 addrs |= a
         return addrs
 
+    def _exact_addrs(self, word):
+        """정확한 낱말: 원래 모양 낱말이 word 로 시작하는 절. '간과' → '간과하심으로' 는
+        걸리고 '문간과'(문간+과) 는 안 걸린다. 조사도 그대로 비교('사랑의')."""
+        return {addr for addr, ws in (self._verse_words or {}).items()
+                if any(w.startswith(word) for w in ws)}
+
     def bm25_search(self, keyword, mode='and', limit=300, expand=True):
         """BM25 랭킹 검색. 결과 형식은 `search` 와 동일: [(book, chapter, verse, text)].
 
         `expand=True` 면 유의어 사전으로 질의를 확장한다(사전이 없으면 조용히 무확장).
         매칭이 없으면 `[]` → 호출부가 기존 검색 계단으로 폴백한다."""
         n, avgdl = self._ensure_bm25_stats()
-        tokens = korean.tokenize(keyword)
+        # 따옴표 안 = 정확한 낱말(조사를 떼지 않음, 낱말 앞부분 일치). 유의어는 보통 검색처럼.
+        tokens = korean.query_terms(keyword)
         if not tokens:
             return []
 
         syn = synonyms.shared() if expand else None
-        # 그룹 = 한 질의 토큰의 [(term, weight, addrs, idf), ...] 대체 후보들
+        # 그룹 = 한 질의 토큰의 [(term, weight, addrs, idf, exact), ...] 대체 후보들
         groups = []
-        for t in tokens:
-            members = [(t, 1.0)]
+        for t, exact in tokens:
+            members = [(t, 1.0, exact)]
             if syn is not None:
                 span = self.SYN_W_MAX - self.SYN_W_MIN
                 for alt, conf in syn.expand(t):
                     conf = 0.0 if conf < 0.0 else (1.0 if conf > 1.0 else conf)
-                    members.append((alt, self.SYN_W_MIN + span * conf))
+                    members.append((alt, self.SYN_W_MIN + span * conf, False))
             info = []
-            for term, w in members:
-                addrs = self._term_addrs(term)
+            for term, w, ex in members:
+                addrs = self._exact_addrs(term) if ex else self._term_addrs(term)
                 if not addrs:
                     continue
                 df = len(addrs)
                 idf = math.log(1.0 + (n - df + 0.5) / (df + 0.5))
-                info.append((term, w, addrs, idf))
+                info.append((term, w, addrs, idf, ex))
             if info:
                 groups.append(info)
         if not groups:
@@ -247,18 +259,19 @@ class BibleDB:
         scored = []
         for addr in cands:
             toks = self._verse_tokens.get(addr) or ()
+            wds = (self._verse_words or {}).get(addr) or ()
             dl = len(toks) or 1
             norm = k1 * (1.0 - b + b * dl / avgdl)
             total = 0.0
             firsts = []
             for g in groups:
                 best, best_pos = 0.0, None
-                for term, w, addrs, idf in g:
+                for term, w, addrs, idf, ex in g:
                     if addr not in addrs:
                         continue
                     tf, pos = 0, None
-                    for i, tk in enumerate(toks):
-                        if term in tk:
+                    for i, tk in enumerate(wds if ex else toks):
+                        if (tk.startswith(term) if ex else term in tk):
                             tf += 1
                             if pos is None:
                                 pos = i
@@ -337,6 +350,7 @@ class BibleDB:
         keyword = (keyword or '').strip()
         if not keyword:
             return []
+        exact_query = korean.has_exact(keyword)
         # v1.1.11 BM25 + 유의어 확장을 먼저 시도. 전체를 try 로 감싼다 — 사전 파일이
         # 없거나 색인 빌드가 어떤 이유로 실패해도 검색이 죽지 않고 기존 경로로 내려간다.
         try:
@@ -346,6 +360,10 @@ class BibleDB:
                 return bm
         except Exception:
             pass
+        # 따옴표("간과") 검색은 정확한 낱말만 — 아래 부분일치 · 형태소 · 비슷한 글자 폴백은
+        # '문간과' 같은 것을 다시 끌어오므로 타지 않는다.
+        if exact_query:
+            return []
         # v1.0.5 스마트 검색: 띄어쓰기 다중 키워드 → 역색인 집합연산. 결과 있으면 반환,
         # 없거나 공백 없으면 아래 기존 v1.0.4 라인으로 100% 폴백(호환 유지).
         if (' ' in keyword) and not self.is_english:

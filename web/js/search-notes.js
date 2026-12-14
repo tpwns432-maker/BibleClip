@@ -1810,6 +1810,13 @@
   //   3) anything else → keyword search (the original behavior)
   const STRONG_RE = /^[HGhg]\s*\d+$/;
 
+  // 안내 줄은 검색어를 "…" 로 감싸 보여 준다 — 통째로 따옴표("간과", 정확한 낱말)인
+  // 검색어는 겹치지 않게 바깥 따옴표를 한 겹 덜어 낸다.
+  function metaKeyword(k) {
+    const m = /^["“]([^"“”]*)["”]$/.exec(String(k || ""));
+    return m ? m[1] : k;
+  }
+
   async function runSearch(kw) {
     const input = $("search-input");
     if (typeof kw === "string") input.value = kw;
@@ -2149,7 +2156,7 @@
     if (!searchItems.length) {
       searchHits = [];
       showSearchTools(false);
-      $("search-meta").textContent = I18N.t("search.noResultMeta", { keyword: res.keyword });
+      $("search-meta").textContent = I18N.t("search.noResultMeta", { keyword: metaKeyword(res.keyword) });
       host.innerHTML = `<div class="panel-loading">${I18N.t("search.noResults")}</div>`;
       return;
     }
@@ -2170,7 +2177,7 @@
     const total = searchItems.length.toLocaleString();
     const capped = searchItems.length >= SEARCH_CAP ? I18N.t("search.capped", { n: total }) : "";
     $("search-meta").textContent =
-      I18N.t("search.resultMeta", { keyword: res.keyword, count: total, display: res.display, mode: modeTag }) +
+      I18N.t("search.resultMeta", { keyword: metaKeyword(res.keyword), count: total, display: res.display, mode: modeTag }) +
       (state.searchClickNav ? I18N.t("search.actionCopyNav") : I18N.t("search.actionCopy")) + expTag + capped;
     showSearchTools(true);
     applySearchView();

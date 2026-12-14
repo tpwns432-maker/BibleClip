@@ -59,3 +59,41 @@ def tokenize(text):
             continue
         out.append(tok)
     return out
+
+
+# 따옴표로 감싼 검색어 = 정확한 낱말("간과" — 끝의 '과'를 조사로 떼지 않음). 곧은 · 굽은 따옴표 모두.
+_QUOTE_RE = re.compile(r'["\u201c\u201d]([^"\u201c\u201d]*)["\u201c\u201d]')
+
+
+def words(text):
+    """본문 → 원래 모양 낱말(태그 제거 · 양끝 구두점만 뗌, 조사 · 불용어 그대로).
+    정확한 낱말 검색이 '낱말이 이것으로 시작하는가'를 볼 때 쓴다."""
+    if not text:
+        return []
+    out = []
+    for raw in _TAG_RE.sub(' ', text).split():
+        tok = raw.strip(_EDGE_PUNCT)
+        if tok:
+            out.append(tok)
+    return out
+
+
+def query_terms(text):
+    """검색어 → [(토큰, 정확한가)]. 따옴표 밖은 ``tokenize``(조사 제거)와 같고,
+    따옴표 안의 낱말은 그대로 둔 채 정확한 낱말로 표시한다. 닫히지 않은 따옴표는
+    양끝 구두점으로 떨어져 보통 검색어가 된다."""
+    if not text:
+        return []
+    out = []
+    pos = 0
+    for m in _QUOTE_RE.finditer(text):
+        out += [(t, False) for t in tokenize(text[pos:m.start()])]
+        out += [(w, True) for w in words(m.group(1))]
+        pos = m.end()
+    out += [(t, False) for t in tokenize(text[pos:])]
+    return out
+
+
+def has_exact(text):
+    """검색어에 따옴표로 감싼 정확한 낱말이 있는가."""
+    return bool(text) and any(e for _, e in query_terms(text))

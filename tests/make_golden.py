@@ -119,6 +119,13 @@ SEARCHES = [
     ('zzqq', 'KRV', 'and', True),
     ('', 'KRV', 'and', True),
     ('그 또', 'KRV', 'and', True),              # 불용어만 → 토큰 없음
+    # 따옴표 = 정확한 낱말(조사를 떼지 않음, 낱말 앞부분 일치) — '간과' 는 간+과 로 잘린다.
+    ('"간과"', 'KRV', 'and', True),
+    ('"사랑의" 하나님', 'KRV', 'and', True),
+    ('“문간”', 'KRV', 'and', True),       # 굽은 따옴표, 문간과 O · 동문간 X
+    ('"간과', 'KRV', 'and', True),              # 닫히지 않은 따옴표 → 보통 검색
+    ('"zzqq"', 'KRV', 'and', True),             # 정확한 낱말 0건 → 폴백 없이 0건
+    ('"Love"', 'KJV+', 'and', True),
     # 걸린 절 전부(검색 결과 정렬·필터 — docs/SEARCH_SORT_PLAN.md): 화면이 이 전체 목록을
     # 정렬·필터하므로 건수와 순서 전체가 데스크톱과 같아야 한다(hit_digest).
     ('여호와', 'KRV', 'and', True, 10000),       # 가장 흔한 단어 — 6천여 절

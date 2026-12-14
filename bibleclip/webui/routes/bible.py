@@ -115,7 +115,8 @@ class BibleRoutes:
         keyword = (keyword or '').strip().lstrip('#').strip()
         mode = 'or' if str(mode).lower() == 'or' else 'and'
         # 하이라이트 토큰: 조사 제거된 어근. tokenize 가 비면(아주 짧은 질의 등) 원문 사용.
-        matched_tokens = korean.tokenize(keyword) or ([keyword] if keyword else [])
+        # 따옴표("간과") 안 낱말은 조사를 떼지 않은 그대로 강조한다.
+        matched_tokens = [t for t, _ in korean.query_terms(keyword)] or ([keyword] if keyword else [])
         if not keyword:
             return {'keyword': '', 'version': None, 'display': '', 'mode': mode,
                     'matched_tokens': [], 'highlight_tokens': [],

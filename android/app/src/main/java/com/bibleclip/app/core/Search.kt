@@ -36,6 +36,30 @@ object Korean {
         }
         return out
     }
+
+    /** korean.words: 원래 모양 낱말(태그 제거 · 양끝 구두점만 뗌, 조사 · 불용어 그대로). */
+    fun words(text: String?): List<String> {
+        if (text.isNullOrEmpty()) return emptyList()
+        return SPACES.split(TAG.replace(text, " ")).map { it.trim { c -> c in EDGE_PUNCT } }.filter { it.isNotEmpty() }
+    }
+
+    private val QUOTED = rx("[\"“”]([^\"“”]*)[\"“”]")
+
+    /** korean.query_terms: [(토큰, 정확한가)]. 따옴표("간과") 안 낱말은 조사를 떼지 않는다. */
+    fun queryTerms(text: String?): List<Pair<String, Boolean>> {
+        if (text.isNullOrEmpty()) return emptyList()
+        val out = mutableListOf<Pair<String, Boolean>>()
+        var pos = 0
+        for (m in QUOTED.findAll(text)) {
+            tokenize(text.substring(pos, m.range.first)).forEach { out += it to false }
+            words(m.groupValues[1]).forEach { out += it to true }
+            pos = m.range.last + 1
+        }
+        tokenize(text.substring(pos)).forEach { out += it to false }
+        return out
+    }
+
+    fun hasExact(text: String?): Boolean = queryTerms(text).any { it.second }
 }
 
 /**
@@ -99,6 +123,8 @@ class VerseSearch(private val db: BibleDb, private val text: TextUtils) {
     private class Verse(val key: Long, val book: Int, val chapter: Int, val verse: Int,
                         val clean: String, val tokens: List<String>) {
         val despaced: String by lazy { despace(clean) }
+        /** 원래 모양 낱말 — 정확한 낱말("간과") 검색에서만 (lazy). */
+        val words: List<String> by lazy { Korean.words(clean) }
     }
 
     private val verses: List<Verse> by lazy {
@@ -140,6 +166,8 @@ class VerseSearch(private val db: BibleDb, private val text: TextUtils) {
         } catch (e: Exception) {
             // fall through to the plain passes, like the desktop
         }
+        // 따옴표("간과") = 정확한 낱말만 — 부분일치 · 비슷한 글자 폴백은 타지 않는다.
+        if (Korean.hasExact(kw)) return emptyList()
         val qd = despace(kw)
         if (qd.isEmpty()) return emptyList()
         val exact = verses.filter { qd in it.despaced }
@@ -165,27 +193,32 @@ class VerseSearch(private val db: BibleDb, private val text: TextUtils) {
         return out
     }
 
-    private class Member(val term: String, val weight: Double, val keys: Set<Long>, val idf: Double)
+    /** 정확한 낱말: 원래 모양 낱말이 word 로 시작하는 절('간과' → 간과하심으로 O, 문간과 X). */
+    private fun exactKeys(word: String): Set<Long> =
+        verses.filterTo(ArrayList()) { v -> v.words.any { it.startsWith(word) } }.mapTo(HashSet()) { it.key }
+
+    private class Member(val term: String, val weight: Double, val keys: Set<Long>, val idf: Double,
+                         val exact: Boolean = false)
 
     private fun bm25(keyword: String, mode: String, limit: Int, syn: Synonyms?): List<Hit> {
         val (n, avgdl) = stats
-        val tokens = Korean.tokenize(keyword)
+        val tokens = Korean.queryTerms(keyword)
         if (tokens.isEmpty()) return emptyList()
 
         val groups = mutableListOf<List<Member>>()
-        for (t in tokens) {
-            val members = mutableListOf(t to 1.0)
+        for ((t, exact) in tokens) {
+            val members = mutableListOf(Triple(t, 1.0, exact))
             if (syn != null) {
                 val span = SYN_W_MAX - SYN_W_MIN
                 for ((alt, c) in syn.expand(t)) {
                     val conf = if (c < 0.0) 0.0 else if (c > 1.0) 1.0 else c
-                    members += alt to (SYN_W_MIN + span * conf)
+                    members += Triple(alt, SYN_W_MIN + span * conf, false)
                 }
             }
-            val info = members.mapNotNull { (term, w) ->
-                val keys = termKeys(term)
+            val info = members.mapNotNull { (term, w, ex) ->
+                val keys = if (ex) exactKeys(term) else termKeys(term)
                 if (keys.isEmpty()) null
-                else Member(term, w, keys, ln(1.0 + (n - keys.size + 0.5) / (keys.size + 0.5)))
+                else Member(term, w, keys, ln(1.0 + (n - keys.size + 0.5) / (keys.size + 0.5)), ex)
             }
             if (info.isNotEmpty()) groups += info
         }
@@ -210,8 +243,9 @@ class VerseSearch(private val db: BibleDb, private val text: TextUtils) {
                     if (key !in m.keys) continue
                     var tf = 0
                     var pos: Int? = null
-                    toks.forEachIndexed { i, tk ->
-                        if (m.term in tk) {
+                    val seq = if (m.exact) byKey[key]?.words.orEmpty() else toks
+                    seq.forEachIndexed { i, tk ->
+                        if (if (m.exact) tk.startsWith(m.term) else m.term in tk) {
                             tf += 1
                             if (pos == null) pos = i
                         }
