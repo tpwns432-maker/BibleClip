@@ -65,6 +65,7 @@ class MainActivity : Activity() {
             }
         }
         web.addJavascriptInterface(Bridge(app, web, ::pickBibleFiles, ::listenVoice), "BibleClipNative")
+        Edition.attach(this, web)   // board: 계속 듣기 (standard 는 아무것도 안 함)
         if (savedInstanceState == null) web.loadUrl(START_URL) else web.restoreState(savedInstanceState)
     }
 
@@ -76,6 +77,7 @@ class MainActivity : Activity() {
         html = insertBefore(html, "<script", "<script src=\"../android/bridge.js\"></script>\n")
         html = insertBefore(html, "</body>", "<script src=\"../android/mobile.js\"></script>\n")
         html = insertBefore(html, "</body>", "<script src=\"../android/voice.js\"></script>\n")
+        for (js in Edition.extraScripts) html = insertBefore(html, "</body>", "<script src=\"../$js\"></script>\n")
         return WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(html.toByteArray()))
     }
 
@@ -187,6 +189,12 @@ class MainActivity : Activity() {
         done(uris)
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (!Edition.onRequestPermissionsResult(this, requestCode, grantResults)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
@@ -197,6 +205,7 @@ class MainActivity : Activity() {
         pickDone = null
         voiceDone?.invoke(emptyList())
         voiceDone = null
+        Edition.detach(this)
         web.destroy()
         super.onDestroy()
     }

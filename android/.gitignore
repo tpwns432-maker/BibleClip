@@ -5,3 +5,5 @@ local.properties
 *.jks
 # 앱 아이콘(루트 .gitignore 의 *.png 예외)
 !app/src/main/res/**/*.png
+# 전자 칠판판(board): sherpa-onnx AAR 은 받아서 넣는다 (README 참고)
+app/libs/*.aar

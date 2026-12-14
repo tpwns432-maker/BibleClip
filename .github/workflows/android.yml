@@ -73,7 +73,8 @@ jobs:
           BIBLECLIP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           BIBLECLIP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           BIBLECLIP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+        # standard(보통 BibleClip)만. board(전자 칠판판)는 비공개 모델이 있어야 해서 CI 에서 빌드하지 않는다
+        run: ./gradlew --no-daemon testStandardDebugUnitTest assembleStandardRelease
 
       - name: Name the APK
         id: apk
@@ -81,7 +82,7 @@ jobs:
           ver="${GITHUB_REF_NAME#android-v}"
           [[ "$GITHUB_REF" == refs/tags/* ]] || ver="dev-${GITHUB_SHA::7}"
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk "out/BibleClip-android-${ver}.apk"
+          cp android/app/build/outputs/apk/standard/release/app-standard-release.apk "out/BibleClip-android-${ver}.apk"
           echo "ver=${ver}" >> "$GITHUB_OUTPUT"
           ls -la out
 
