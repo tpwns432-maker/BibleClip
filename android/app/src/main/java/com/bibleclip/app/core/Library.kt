@@ -91,7 +91,7 @@ class Library(
     fun searchReply(keyword: String?, version: String?, limit: Int = 200, mode: String? = "and"): JSONObject {
         val kw = (keyword ?: "").trim().trimStart('#').trim()
         val m = if (mode?.lowercase() == "or") "or" else "and"
-        val matched = Korean.tokenize(kw).ifEmpty { if (kw.isNotEmpty()) listOf(kw) else emptyList() }
+        val matched = Korean.queryTerms(kw).map { it.first }.ifEmpty { if (kw.isNotEmpty()) listOf(kw) else emptyList() }
         val reply = JSONObject().put("keyword", kw).put("mode", m).put("matched_tokens", JSONArray(matched))
         val ver = if (!version.isNullOrEmpty() && version in dbs) version else searchVersion()
         val db = if (kw.isEmpty()) null else ver?.let { dbs[it] }

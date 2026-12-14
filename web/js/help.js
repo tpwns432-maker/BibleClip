@@ -120,6 +120,7 @@ const Help = (() => {
     ],
     "search": [
       "se.input",
+      "se.exact",
       "se.ver",
       "se.mode",
       "se.sort",

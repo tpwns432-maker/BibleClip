@@ -579,6 +579,8 @@
   "help.item.m.ctrlenter.d": "Turns the reference on the current line into the verse text.",
   "help.item.se.input.n": "Search box",
   "help.item.se.input.d": "A word searches; a reference (Gen 1:1) jumps straight there; an original-language number (H7225 · G26) finds the verses using that word (no sort/filter). Several words work too. Typing the start of a book name offers book names.",
+  "help.item.se.exact.n": "\"Quotes\" — exact word",
+  "help.item.se.exact.d": "Wrap a word in quotes to search it exactly as typed — no particle is stripped, and only words that start with it match. Synonym expansion still applies, and you can mix it with other words (\"love\" God).",
   "help.item.se.ver.n": "Version",
   "help.item.se.ver.d": "Which version to search.",
   "help.item.se.mode.n": "AND / OR",

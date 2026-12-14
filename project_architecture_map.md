@@ -210,6 +210,7 @@ BibleClip Project/
 ### data/bible_db.py — SQLite 성경 1개 래퍼 (검색/지연색인)
 - **class `BibleDB`** — `__init__(db_path)` (info+books 로드, 인덱스 지연=None)
   - 메타: `_load_info()` / `_load_books()` / property `display_name`
+  - **따옴표 = 정확한 낱말**(`"간과"`): `korean.query_terms` 가 따옴표 안 낱말은 조사를 떼지 않고 `(토큰, True)` 로 → `bm25_search` 가 `_exact_addrs`(원래 모양 낱말 `_verse_words` 가 그것으로 시작) 로 찾고 유의어는 보통대로. 따옴표 검색은 BM25 0건이어도 부분일치 · trigram 폴백 안 탐. Kotlin `Korean.queryTerms` · `VerseSearch.exactKeys` 동일(골든 search.json).
   - 절 접근: `get_chapters(book_number)` / `get_verses(book_number, chapter)`(정규화) / `get_chapter_raw(...)`(마크업 유지, 스트롱파싱용) / `get_verse_text(book_number, chapter, verse)`
   - 검색(**4단계 폴백**): `search(keyword, limit=300, fuzzy_threshold=0.7, mode='and')` / `smart_search(keyword, mode='and', limit=300)` / `_build_search_index()` / `_build_inverted_index()` / `inverted_index()` / `_score(addr, query_tokens)`
   - 라이프사이클: `close()`
