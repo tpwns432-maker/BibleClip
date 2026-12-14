@@ -406,6 +406,8 @@
   "err.install_source_mode": "Auto-install isn't available in source-run mode. Please use the releases page.",
   "err.install_no_info": "No update info. Please check for updates first.",
   "err.install_unsupported_os": "Auto-install isn't supported on this OS.",
+  "update.installPrompt": "When the install screen opens, tap [Update].",
+  "err.install_allow_unknown": "Allow 'Install unknown apps' for BibleClip, then tap [Update Now] again.",
 
   "killswitch.blocked": "This version is no longer available.",
   "preview.noVersions": "(Add a Bible version to output)",

@@ -265,7 +265,8 @@
   }
   function onUpdateReady() {
     const t = $("ub-text");
-    if (t) t.textContent = I18N.t("update.applying");
+    // 폰: 앱이 스스로 바꿔 끼우지 않고 안드로이드 설치 화면이 뜬다.
+    if (t) t.textContent = I18N.t(IS_ANDROID ? "update.installPrompt" : "update.applying");
   }
   function onUpdateError(msg) {
     toast(I18N.t("update.failedPrefix") + msg);
@@ -469,6 +470,8 @@
     };
     const gh = $("act-github");
     if (gh) gh.onclick = () => api().open_github();
+    const up = $("act-update");                       // 폰: 위쪽 줄이 없어 설정 창에서 확인
+    if (up) up.onclick = () => checkUpdate(false);
     const rs = $("act-reset");
     if (rs) {
       rs.textContent = I18N.t("modal.actReset");
