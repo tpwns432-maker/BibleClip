@@ -89,6 +89,10 @@ class Bridge(
             .put("versions", versions())
         "get_preview" -> (lib.buildOutput("요 1:1-3") as? Output.Reference)?.text ?: ""
         "get_app_settings" -> JSONObject().also { o -> APP_KEYS.keys.forEach { o.put(it, lib.settings[it]) } }
+            .put("auto_update_check", lib.settings.truthy("auto_update_check", true))
+            .put("version", app.packageManager.getPackageInfo(app.packageName, 0).versionName)   // 설정 창 '버전'
+        "open_github" -> { app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${com.bibleclip.app.core.AppUpdate.REPO}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); ok(true) }
         "set_setting" -> setChecked(a.optString(0), a.opt(1), FORMAT_KEYS)
         "set_app_setting" -> when (a.optString(0)) {
             "custom_theme" -> cleanCustomTheme(a.opt(1))?.let { save("custom_theme", it); syncDarkMode(); ok(true).put("value", it) }
